@@ -132,7 +132,7 @@ export class View {
     for (const r of list) {
       const pts = []; let last = -1
       for (const [, c] of r.pts) if (c !== last) { pts.push(cellPos(c)); last = c }
-      pts.forEach(([x, y], i) => { const e = i === pts.length - 1; b.cone(x - 4.5 + r.off, .012, y - 4.5 + r.off, e ? .085 : .042, e ? .085 : .042, .012, r.col, 8, null, 1) })
+      pts.forEach(([x, y], i) => { const e = i === pts.length - 1; b.cone(x - 4.5 + r.off, .012, y - 4.5 + r.off, e ? .1 : .055, e ? .1 : .055, .012, r.col, 8, null, 1) })
     }
     this.routeMesh = b.mesh('routes', this.scene, this.mat.person)
     this.routeMesh.material = this.flat()

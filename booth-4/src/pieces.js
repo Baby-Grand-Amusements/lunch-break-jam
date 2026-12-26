@@ -2,11 +2,11 @@
 // pale = how many Pale live here. dir = the piece faces a way the player picks.
 export const PIECES = {
   cottage: { name: 'Cottage', h: 1, lark: 1, tint: '#f2b632',
-    text: 'A Lark family. Pays 1 coin for every Pale who calls.' },
+    text: 'A Lark family. Pays 1 coin on any day a Pale comes calling.' },
   dim: { name: 'Dim House', h: 2, pale: 2, tint: '#7c83d8',
     text: 'Two Pale live here. They go calling, but only through shade.' },
   garden: { name: 'Garden', h: 0.2, tint: '#6fae5a',
-    text: '8 hours of sun: 2 coins. Under 3 hours it grows moonflowers: 1 coin, and Pale within 2 tiles never get lonely.' },
+    text: 'Pays 2 coins with 8 hours of sun, or 3 hours or less. In the dark it’s moonflowers, and Pale within 2 tiles never get lonely.' },
   tower: { name: 'Bell Tower', h: 5, tint: '#d8694a',
     text: 'The longest shadow in town. Its noon bell makes every Pale walk twice as fast until two.' },
   mirror: { name: 'Mirror', h: 2, dir: 1, tint: '#63c3cf',
