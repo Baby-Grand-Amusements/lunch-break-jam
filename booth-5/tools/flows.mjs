@@ -1,0 +1,3 @@
+import * as S from '../src/sim/sim.js'
+import { SHORES } from '../src/sim/map.js'
+for (const shore of Object.keys(SHORES)) for (const L of [2, 3, 4, 6]) { let rips = 0, max = [], inl = 0, wet = 0; for (let k = 0; k < 60; k++) { const s = S.newRun({ seed: k * 991, shore, pool: ['oyster', 'net', 'cottage', 'mill'] }), w = S.water(s, L); rips += w.rip.filter(Boolean).length; max.push(Math.max(...w.flow)); inl += w.parent.filter(p => p === -1).length; wet += w.order.length } console.log(shore.padEnd(7), 'L' + L, 'wet', (wet / 60).toFixed(0), 'inlets', (inl / 60).toFixed(1), 'biggest stream', (max.reduce((a, b) => a + b) / 60).toFixed(1), 'rip tiles', (rips / 60).toFixed(1)) }
