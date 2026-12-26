@@ -6,13 +6,13 @@ export const N = 9, S = 3, G = N * S, T = 180, F = T + 1, CELLS = G * G
 export const START = 6, HOURS = 12, TPH = T / HOURS, LAST = 8, MID = 4
 export const hourOf = k => START + k / TPH
 export const tickOf = h => Math.round((h - START) * TPH)
-const RAD = Math.PI / 180, R = 0.1
-export const RULE = { larkSun: 5, gardenSun: 8, moonSun: 3, dialGloom: 6, seats: 6, nightPale: 4, beam: 4, sheet: 2, smoke: 3, parasol: 12, dwell: 15, maxCalls: 1 }
+const RAD = Math.PI / 180, R = 0.165
+export const RULE = { larkSun: 5, gardenSun: 8, moonSun: 3, dialGloom: 6, seats: 7, nightPale: 4, beam: 4, sheet: 2, smoke: 3, parasol: 12, dwell: 15, maxCalls: 1 }
 
 // Midsummer is day 8: the sun is highest and shadows are shortest.
 export function sunAt(day, t) {
   const d = (day - 1) / (LAST - 1), a = Math.PI * t
-  const lo = 9 + 9 * d, hi = 36 + 28 * d
+  const lo = 17 + 9 * d, hi = 38 + 23 * d
   const el = (lo + (hi - lo) * Math.sin(a)) * RAD
   return { dx: -Math.cos(a), dy: Math.sin(a), tan: Math.tan(el), el }
 }
@@ -30,14 +30,14 @@ export function hit(px, py, z, s, x, y, h) {
   return b > a && z + a * s.tan < h
 }
 
-const OFF = [[0, 0], [R, R], [-R, R], [R, -R], [-R, -R]]
+const OFF = [[0, 0], [R, R], [-R, R], [R, -R], [-R, -R], [R, 0], [-R, 0], [0, R], [0, -R]], ALL = 511
 const maskCache = new Map()
-// 5 bits per cell per tick: which sample points around a walker's feet are shaded by this one building
+// 9 bits per cell per tick: which sample points around a walker's feet are shaded by this one building
 function mask(x, y, h, day) {
   const key = `${x},${y},${h},${day}`
   let m = maskCache.get(key)
   if (m) return m
-  m = new Uint8Array(F * CELLS)
+  m = new Uint16Array(F * CELLS)
   const ss = suns(day)
   for (let k = 0; k < F; k++) {
     const s = ss[k], L = h / s.tan, ox = -s.dx * L, oy = -s.dy * L
@@ -46,11 +46,11 @@ function mask(x, y, h, day) {
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
       let bits = 0
       const px = (cx + .5) / S, py = (cy + .5) / S
-      for (let i = 0; i < 5; i++) if (hit(px + OFF[i][0], py + OFF[i][1], 0, s, x, y, h)) bits |= 1 << i
+      for (let i = 0; i < 9; i++) if (hit(px + OFF[i][0], py + OFF[i][1], 0, s, x, y, h)) bits |= 1 << i
       m[k * CELLS + cy * G + cx] = bits
     }
   }
-  if (maskCache.size > 900) maskCache.clear()
+  if (maskCache.size > 320) maskCache.delete(maskCache.keys().next().value)
   maskCache.set(key, m)
   return m
 }
@@ -65,9 +65,9 @@ export const windy = ev => ev === 'wind'
 // Light for a whole day. Order matters and never loops:
 // building shade, cloud and smoke -> mirrors (a beam beats shade) -> washing (sheets beat everything).
 export function lightDay(town, day, ev) {
-  const shade = new Uint8Array(F * CELLS), ss = suns(day), bs = town.b
-  for (const b of bs) { const m = mask(b.x, b.y, b.h, day); for (let i = 0; i < shade.length; i++) shade[i] |= m[i] }
-  for (let i = 0; i < shade.length; i++) shade[i] = shade[i] === 31 ? 1 : 0
+  const bits = new Uint16Array(F * CELLS), shade = new Uint8Array(F * CELLS), ss = suns(day), bs = town.b
+  for (const b of bs) { const m = mask(b.x, b.y, b.h, day); for (let i = 0; i < bits.length; i++) bits[i] |= m[i] }
+  for (let i = 0; i < shade.length; i++) shade[i] = bits[i] === ALL ? 1 : 0
   const smokes = []
   const [wx, wy] = DIRS[town.wind]
   for (const b of bs) if (b.type === 'bakery' && larkOf(town, b.id)) {
@@ -196,7 +196,7 @@ function trip(shade, nb, from, k0, spare, bell, goal) {
         const d = list[j]
         let m = Math.max(leave, half ? cost(d, k + 1) : cost(d, k))
         // cutting a corner needs shade on both sides of the cut
-        if (!m && d % G !== c % G && ((d / G) | 0) !== ((c / G) | 0)) { const e = ((c / G) | 0) * G + d % G, f = ((d / G) | 0) * G + c % G; m = Math.max(cost(e, k), cost(f, k), cost(e, n), cost(f, n)) }
+        if (!m && d % G !== c % G && ((d / G) | 0) !== ((c / G) | 0)) { const e = ((c / G) | 0) * G + d % G, f = ((d / G) | 0) * G + c % G; m = Math.max(cost(e, k), cost(f, k), cost(e, n), cost(f, n), cost(e, k + 1), cost(f, k + 1)) }
         const v = u + m + cost(d, n)
         if (v <= spare && v < usedA[Q + d]) { usedA[Q + d] = v; par[Q + d] = c }
       }
@@ -227,7 +227,7 @@ export function simulate(town, day, ev = 'clear', supper = day === LAST) {
   const bell = town.b.some(b => b.type === 'tower')
   const byId = new Map(town.b.map(b => [b.id, b]))
   const D = new Map(town.b.map(b => [b.id, doors(b, walk)]))
-  const newFriend = ev === 'market' ? 2 : 0
+  const newFriend = ev === 'market' ? 1 : 0
   const coins = [], walkers = [], leaving = []
   const add = (k, n, b, why) => coins.push({ k, n, b, why })
   const square = []
@@ -275,7 +275,7 @@ export function simulate(town, day, ev = 'clear', supper = day === LAST) {
         const ka = r.t.pts[r.t.pts.length - 1][0], made = [], l = larkOf(town, r.b.id)
         for (const q of r.b.type === 'teahouse' ? teaLarks(town, r.b) : l ? [l] : []) if (!friends.has(q.id)) { friends.add(q.id); made.push(q.id) }
         if (made.length && newFriend) add(ka, newFriend * made.length, r.b.id, 'friend')
-        if (r.b.type === 'theatre' || r.b.type === 'cottage') add(ka, 1, r.b.id, r.b.type)
+        if (r.b.type === 'theatre' || (r.b.type === 'cottage' && !coins.some(c => c.b === r.b.id && c.why === 'cottage'))) add(ka, 1, r.b.id, r.b.type)
         if (r.b.type === 'teahouse' && !made.length) add(ka, 1, r.b.id, 'tea')
         let gift = false
         if (r.b.type === 'parasol' && !parasol) { parasol = gift = true; spare = RULE.parasol }
@@ -299,7 +299,7 @@ export function simulate(town, day, ev = 'clear', supper = day === LAST) {
   for (const b of town.b) if (b.type === 'garden') {
     const s = light.sun.get(b.id)
     if (s >= RULE.gardenSun) add(T, 2, b.id, 'garden')
-    else if (s <= RULE.moonSun) add(T, 1, b.id, 'moon')
+    else if (s <= RULE.moonSun) add(T, 2, b.id, 'moon')
   }
   let dark = 0
   for (let k = 0; k < T; k++) dark += light.dial[k]
