@@ -64,3 +64,22 @@ test('being found out beats winning in the same year', () => {
 test('a run survives being saved and loaded', () => {
   const s = S.newGame(77), t = JSON.parse(JSON.stringify(s)); assert.deepEqual(S.endYear(s), S.endYear(t))
 })
+
+test('enough citizens raise a flag; a crown claims the fullest row; the win is lasting another year', () => {
+  const s = blank(); s.need.citizens = 6; s.e = s.e.map((v, r) => r < 2 ? 7 : v); s.e0 = s.e.slice()
+  s.surveyor.W.row = s.surveyor.E.row = 5
+  for (const r of [0, 1]) for (const c of [5, 6]) s.hex[S.id(r, c)].houses = r ? 2 : 3
+  const o = S.endYear(s), n = o.next; assert.ok(o.raised); assert.equal(n.ending, null); assert.ok(n.flag)
+  assert.equal(n.w[0], n.e[0], 'the fullest row is closed'); assert.ok(n.e[1] > n.w[1], 'the next is left open')
+  assert.deepEqual([n.intent.W.row, n.intent.E.row].sort(), [0, 1], 'and both rows are watched')
+  const idle = S.resolve(n); assert.ok(idle.lowered, 'doing nothing loses the flag'); assert.equal(idle.next.flag, false)
+  const back = { ...n, w: n.w.slice(), e: n.e.slice() }; back.w[0] = 5; back.e[0] = 7
+  assert.equal(S.resolve({ ...back, suspicion: 9 }).next.ending, 'found'); n.hex[S.id(0, 4)].land = n.hex[S.id(1, 4)].land = 'chapel'
+  assert.equal(S.resolve(back).next.ending, 'crease', 'reopening the row and hiding it wins')
+})
+test('King Bram starts with the larger map, and Clerks never meet him', () => {
+  for (let k = 0; k < 200; k++) {
+    const s = S.newGame(k, 1); for (const [a, b] of [['W', 'E'], ['E', 'W']]) if (s.rulers[a] === 'bram') assert.ok(S.shown(s, a) >= S.shown(s, b))
+    assert.ok(!Object.values(S.newGame(k, 0).rulers).some(r => ['bram', 'pim'].includes(r)))
+  }
+})

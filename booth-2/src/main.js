@@ -19,7 +19,7 @@ const meta = { atlas: {}, level: 0, top: 0, muted: false, taught: false, runs: 0
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(meta)) } catch { /* private window: play on without saving */ } }
 
 $('#ui').innerHTML = `
-<div id="float"></div><div id="year"></div><div id="top"></div><div id="menu"></div><div id="cW" class="card W"></div><div id="cE" class="card E"></div>
+<div id="float"></div><div id="year"></div><div id="top"></div><div id="menu"></div><div id="cW" class="card W" data-tip="W"></div><div id="cE" class="card E" data-tip="E"></div>
 <div id="tools"></div><div id="hint" role="status"></div><div id="bottom"></div><div id="tip"></div><div id="title"></div><div id="modal" role="dialog"></div>`
 const view = createScene($('#c'))
 let s = null, fc = null, st = null, busy = false, playing = false, hover = -1, drag = null, sel = null, lesson = 0
@@ -34,7 +34,7 @@ function drawMenu() {
 function refresh(animate) {
   st = S.statuses(s); fc = S.resolve(s)
   if (s.ending) fc = { ...fc, next: s, mood: { W: [], E: [] }, commons: S.commons(s), citizens: S.citizens(s), looks: [], events: [] }
-  view.setLines(s); view.sync(s, st, animate); paint(); hud()
+  view.setLines(s); view.sync(s, st, animate); view.setFlag(s.flag ? s.capital : -1, false); paint(); hud()
 }
 function paint() {
   view.paintMap(s, st, { looks: fc.looks })
@@ -56,7 +56,7 @@ function intentText(side) {
   const it = s.intent[side]
   if (it.kind === 'covet') return ['covet' + side, `<b>Covets ${title(s, it.hex)}.</b> On this crown’s map: +2 mood. If not: −1.`]
   if (it.kind === 'garrison') return ['garrison', `<b>Garrison on the march.</b> Quarrels in the marked row will brawl.`]
-  if (it.kind === 'census') return ['seen', `<b>Census.</b> A second row gets inspected.`]
+  if (it.kind === 'census') return ['seen', it.claimed ? '<b>Has claimed your fullest row,</b> and is watching to see if you take it back.' : it.flag ? '<b>Looking for the flag.</b> Someone is inspecting your next fullest row.' : `<b>Census.</b> A second row gets inspected.`]
   return ['parade', `<b>Victory parade.</b> Wants 3 more land, this year only.`]
 }
 function hud() {
@@ -70,19 +70,19 @@ function hud() {
       <div class="row"><b>Mood ${s.mood[side]}</b><span class="d ${d < 0 ? 'dn' : 'up'}">${d ? sign(d) + ' this year' : 'no change'}</span></div>${pips(s.mood[side], nx.mood[side])}
       <div class="row" style="margin-top:6px"><span>Wants land worth <b>${want}</b></span></div><div class="row"><span>Its map shows <b class="${fc.show[side] >= want ? 'up' : 'dn'}">${fc.show[side]}</b></span></div>
       <ul class="why">${Object.entries(m).map(([w, n]) => `<li><b class="${n > 0 ? 'up' : 'dn'}">${sign(n)}</b>${w}</li>`).join('')}</ul>
-      <div class="intent"><img src="${iconURL(ic)}" alt=""><span>${tx}</span></div>`
+      <div class="intent"><img src="${iconURL(ic)}" alt=""><span>${tx}</span></div>${s.ending ? '' : '<div class="ask">What would cheer this crown up?</div>'}`
   }
   const cz = S.citizens(s), pc = (a, b) => Math.min(100, a / b * 100) + '%', cm = S.commons(s)
   const n2 = nx.suspicion
   $('#top').innerHTML = `
-    <div class="goal" style="--c:#4d8a58" data-tip="open"><div class="row"><span class="fell">The Open Border</span><b>${cm}${fc.commons > cm ? ` <span class="up">+${fc.commons - cm}</span>` : ''} / ${s.need.commons}</b></div><div class="bar"><i class="next" style="width:${pc(fc.commons, s.need.commons)}"></i><i class="now" style="width:${pc(cm, s.need.commons)}"></i></div></div>
-    <div class="susp ${n2 >= 8 ? 'hot' : ''}" data-tip="susp"><div class="row"><span class="fell">Suspicion</span><b>${s.suspicion}${n2 !== s.suspicion ? ` <span class="${n2 > s.suspicion ? 'dn' : 'up'}">${sign(n2 - s.suspicion)}</span>` : ''} / 10</b></div><div class="bar" style="--c:#c2352b"><i class="next" style="width:${n2 * 10}%"></i><i class="now" style="width:${Math.min(n2, s.suspicion) * 10}%"></i></div></div>
-    <div class="goal" style="--c:#d9981f" data-tip="crease"><div class="row"><span class="fell">The Crease</span><b>${cz}${fc.citizens !== cz ? ` <span class="${fc.citizens > cz ? 'up' : 'dn'}">${sign(fc.citizens - cz)}</span>` : ''} / ${s.need.citizens}</b></div><div class="bar"><i class="next" style="width:${pc(fc.citizens, s.need.citizens)}"></i><i class="now" style="width:${pc(Math.min(cz, fc.citizens), s.need.citizens)}"></i></div></div>`
-  $('#year').innerHTML = `<div><span class="fell">Year ${s.year} of ${S.YEARS}</span><div>${S.LEVELS[s.level].name}</div></div>`
+    <div class="goal" style="--c:#4d8a58" data-tip="open"><div class="row"><span class="fell">The Open Border</span><b>${cm}${fc.commons > cm ? ` <span class="up">+${fc.commons - cm}</span>` : ''} / ${s.need.commons}</b></div><div class="how">Cross the threads</div><div class="bar"><i class="next" style="width:${pc(fc.commons, s.need.commons)}"></i><i class="now" style="width:${pc(cm, s.need.commons)}"></i></div></div>
+    <div class="susp ${n2 >= 8 ? 'hot' : ''}" data-tip="susp"><div class="row"><span class="fell">Suspicion</span><b>${s.suspicion}${n2 !== s.suspicion ? ` <span class="${n2 > s.suspicion ? 'dn' : 'up'}">${sign(n2 - s.suspicion)}</span>` : ''} / 10</b></div><div class="how">Full means found out</div><div class="bar" style="--c:#c2352b"><i class="next" style="width:${n2 * 10}%"></i><i class="now" style="width:${Math.min(n2, s.suspicion) * 10}%"></i></div></div>
+    <div class="goal ${s.flag ? 'flag' : ''}" style="--c:#d9981f" data-tip="crease"><div class="row"><span class="fell">The Crease</span><b>${cz}${fc.citizens !== cz ? ` <span class="${fc.citizens > cz ? 'up' : 'dn'}">${sign(fc.citizens - cz)}</span>` : ''} / ${s.need.citizens}</b></div><div class="how">${s.flag ? '<b>Flag up: hold it this year</b>' : 'Part the threads'}</div><div class="bar"><i class="next" style="width:${pc(fc.citizens, s.need.citizens)}"></i><i class="now" style="width:${pc(Math.min(cz, fc.citizens), s.need.citizens)}"></i></div></div>`
+  $('#year').innerHTML = `<div><span class="fell">${s.year > S.YEARS ? "One last year" : `Year ${s.year} of ${S.YEARS}`}</span><div>${S.LEVELS[s.level].name}</div></div>`
   const left = S.inkLeft(s), doom = nx.ending && !ENDINGS[nx.ending].win && nx.ending !== 'pension'
   $('#bottom').innerHTML = `<div><div>Ink: ${left} of ${s.ink}</div><div class="drops">${Array.from({ length: s.ink }, (_, i) => `<i class="${i < left ? '' : 'off'}"></i>`).join('')}</div></div>
     <button class="btn alt" data-do="undo" ${left === s.ink || busy ? 'disabled' : ''} title="Z">Put back</button>
-    <button class="btn" data-do="seal" ${busy ? 'disabled' : ''} title="Space">${doom ? (nx.ending === 'war' ? 'Seal it (this means war)' : 'Seal it (you’ll be found out)') : nx.ending && ENDINGS[nx.ending].win ? 'Seal it, and win' : 'Seal the year'}</button>`
+    <button class="btn" data-do="seal" ${busy ? 'disabled' : ''} title="Space">${doom ? (nx.ending === 'war' ? 'Seal it (this means war)' : 'Seal it (you’ll be found out)') : nx.ending && ENDINGS[nx.ending].win ? 'Seal it, and win' : fc.raised ? 'Seal it, and raise the flag' : fc.lowered ? 'Seal it (the flag comes down)' : 'Seal the year'}</button>`
   $('#tools').innerHTML = s.tools.map(t => `<div class="tool"><b>${S.TOOLS[t].name}</b>${t === 'wax' && s.waxUsed ? 'Broken.' : S.TOOLS[t].text}</div>`).join('')
   setTense(Math.max(s.suspicion / 10, 1 - Math.min(s.mood.W, s.mood.E) / 5))
 }
@@ -101,23 +101,38 @@ function tipHex(i) {
 }
 const TIPS = {
   open: () => `<h3>The Open Border</h3><p>Cross the threads so land is on both maps. A small quarrel mends after two years if both crowns are at mood 5 or more.</p><p>More than 2 quarrels at once costs both crowns 1 mood for each extra.</p>`,
-  crease: () => `<h3>The Crease</h3><p>Part the threads so land is on neither map. It takes a year for word to get round. Then people settle at landmarks, and after that beside each other. Each house is a citizen.</p><p>If you’re found out in the same year, it doesn’t count.</p>`,
+  crease: () => `<h3>The Crease</h3><p>Part the threads so land is on neither map. It takes a year for word to get round. Then people settle at landmarks, and after that beside each other. Each house is a citizen.</p><p>${s.need.citizens} citizens raise a flag. One crown claims your fullest row, and the other inspects the next. End that year with ${s.need.citizens} citizens in the Crease and you win. You get 3 extra ink for it.</p>`,
+  W: () => cheer('W'), E: () => cheer('E'),
   susp: () => `<h3>Suspicion</h3><p>Surveyors walk one row a year, marked with dashed lines. Each open Crease hex they see adds 1, or 1 per house.</p><p>Every 5 citizens add 1 a year in chimney smoke. A clean year takes 1 off. At 10 you’re found out.</p>`,
+}
+// "How do I raise a mood on purpose?" The answer, for this crown, this year.
+function cheer(side) {
+  const T = {
+    covet: w => ['+2', `Put ${title(s, w.hex)} on this map, instead of −1 for refusing.`],
+    land: w => ['+1', `Show ${w.n} more worth of land. Every 6 closer saves 1 mood.`],
+    stones: w => ['+1', `Run this thread along either side of ${title(s, w.hex)}.`],
+    market: w => ['+1', `Put ${title(s, w.hex)} on both maps. Both crowns gain.`],
+    brawl: () => ['+1', 'Stop a brawl: point at the crossed swords to see why.'],
+    alarm: () => ['+1', 'Fewer quarrels at once. Two is plenty.'],
+  }, L = S.wishes(s, side, fc, st).slice(0, 5).map(w => T[w.t](w))
+  return `<h3>To cheer up ${S.RULERS[s.rulers[side]].name}</h3>${L.map(([n, t]) => `<p><b>${n}</b> ${t}</p>`).join('') || '<p>Nothing more this year. Happy is happy.</p>'}<p class="f">Crossing the threads shows the same land to both crowns at once. Woods are the safest place to do it.</p>`
 }
 function showTip(html, x, y) { const t = $('#tip'); t.innerHTML = html; t.style.display = 'block'; t.classList.toggle('dock', x === undefined); if (x === undefined) { t.style.left = t.style.top = ''; return } const w = t.offsetWidth, h = t.offsetHeight; t.style.left = Math.min(innerWidth - w - 8, x + 22) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - h - 8, y + 18)) + 'px' }
 const hideTip = () => { $('#tip').style.display = 'none' }
 
 // ---------- first run: teach by doing ----------
 function teach() {
-  const h = $('#hint'); if (meta.taught || !playing || busy) { h.textContent = ''; return }
+  const h = $('#hint'); if (playing && !busy && s.flag) { h.innerHTML = `<b>The flag of ${place(s, s.capital)} is up, and everyone has seen it.</b> ${S.RULERS[s.rulers[s.claims[0].side]].name} sent your map back with your fullest row claimed. Take some of it back, or do without. End this year with ${s.need.citizens} citizens in the Crease and it’s a country.`; return }
+  if (playing && !busy && fc.raised) { h.innerHTML = '<b>This raises a flag.</b> One crown will claim your fullest row, and the other will inspect the next. Then you have one year to prove it’s a country.'; return }
+  if (meta.taught || !playing || busy) { h.textContent = ''; return }
   const X = st.includes('X'), O = st.includes('O'), T = t => { h.innerHTML = t + '<button data-do="skip">Skip hints</button>' }
   if (s.year === 1) {
     if (lesson === 0) { if (X || O || S.inkLeft(s) < s.ink) lesson = 1; else return T(`Both crowns want <b>${title(s, s.intent.W.hex)}</b>. The red thread is the border Carmine sees. The blue is the one Cobalt sees. <b>Drag a pin sideways</b> and decide who gets it.`) }
-    if (X) return T('Now both maps show it, and both crowns think it’s theirs. That will hold for a year or two. Seal the year when you’re ready.')
-    if (O) return T('Now it’s on neither map. Land that belongs to nobody. Word will get round this year, and people will move in from next year. Seal the year when you’re ready.')
-    return T('The crowns’ cards show how they’ll take it. You can lie to both of them: the threads don’t have to touch.')
+    if (X) return T(`Both maps show it, so both crowns think it’s theirs. <b>Cross the threads</b> like this and small quarrels turn into common ground. ${s.need.commons} of those and there’s no border left: <b>that’s one way to win.</b>`)
+    if (O) return T(`Now it’s on neither map. <b>Part the threads</b> like this and people move in from next year. ${s.need.citizens} of them make a secret country: <b>that’s one way to win.</b>`)
+    return T('That’s the honest way, and it never wins. <b>Cross the threads</b> so both maps show some land, or <b>part them</b> so neither does. Each is a way to win.')
   }
-  if (s.year === 2) return T('Two ways out of this job. <b>Cross the threads</b> and small quarrels turn into common ground. <b>Part them</b> and a country grows in the gap.')
+  if (s.year === 2) return T('A crown at mood 0 means war. <b>Point at a crown’s card to see what would cheer it up.</b> Land it covets is worth 2, and crossing the threads pleases both at once.')
   if (s.year === 3) return T(O ? 'Surveyors inspect the dashed rows. An eye over the Crease means you’ll be seen. Close the gap in that row this year, or use woods and chapels to hide it.' : 'Keep quarrels small: a hex with two quarrelling neighbours ends in a brawl. Point at any hex to see why.')
   meta.taught = true; save(); h.textContent = ''
 }
@@ -150,10 +165,13 @@ async function seal() {
   await group(['mend'], e => { sfx.mend(); view.burstAt(e.i, ['#f4d06a', '#58994f']); floatHex('Shared', e.i, '#d8f5c8') }, 330)
   await group(['brawl'], e => { sfx.brawl(); view.shake(1.6); view.burstAt(e.i, ['#8a2a20', '#6b5040'], 34, 4); floatHex('Brawl!', e.i, '#ffb7a0') }, 380)
   await group(['seen'], e => { sfx.seen(); view.burstAt(e.i, ['#c2352b'], 12); floatHex('Seen +' + e.n, e.i, '#ffb7a0') }, 260)
+  if (out.lowered) { view.setFlag(-1); sfx.bad(); const [x, y] = view.project({ x: 0, y: 1, z: 0 }); float('The flag comes down', x, y, '#ffb7a0'); await wait(500) }
   await group(['grow'], e => { sfx.grow(e.i); view.burstAt(e.i, ['#fff0b8'], 8, 2) }, 90)
   for (const side of S.SIDES) { const d = s.mood[side] - before[side], b = $('#c' + side).getBoundingClientRect(); if (d) float(sign(d) + ' mood', b.left + b.width / 2, b.top + 130, d > 0 ? '#d8f5c8' : '#ffb7a0') }
   if (s.mood.W + s.mood.E >= before.W + before.E) sfx.good(); else sfx.bad()
   await wait(420)
+  if (out.raised && !s.ending) { const i = s.capital; view.setFlag(i, true); sfx.mend(); await wait(900); sfx.win(); view.burstAt(i, ['#f2b632', '#fff0b8'], 40, 5); floatHex(`The flag of ${place(s, i)}`, i, '#ffe08a'); await wait(1100)
+    const c = out.corrected[0], [x, y] = view.project({ x: 0, y: 1, z: hexZ(c.row) }); view.setLines(s); sfx.brawl(); view.shake(1.5); float(`${S.RULERS[s.rulers[c.side]].name} claims this row`, x, y, '#ffb7a0'); await wait(1200) }
   busy = false
   if (s.ending) { playing = false; refresh(false); view.setIcons([]); $('#bottom').style.visibility = 'hidden'; return finish(out, before) }
   if (out.split) { const [x, y] = view.project({ x: 0, y: 1, z: 0 }); float('The crowns no longer touch. Neither grows greedier this year.', x, y) }
@@ -171,14 +189,15 @@ const close = () => { $('#modal').style.display = ''; $('#modal').classList.remo
 function because(out, before) {
   if (s.ending === 'war') return S.SIDES.filter(k => s.mood[k] === 0).map(k => { const w = {}; out.mood[k].filter(m => m.n < 0).forEach(m => { w[m.why] = (w[m.why] || 0) + m.n }); return `<b>${S.RULERS[s.rulers[k]].name} marched.</b> Mood was ${before[k]}. ${Object.entries(w).map(([a, n]) => `${sign(n)} ${a}`).join(', ')}.` }).join('<br>')
   if (s.ending === 'found') return `<b>What gave you away this year:</b> ${[out.seen && `surveyors saw the Crease (+${out.seen})`, out.smoke && `chimney smoke (+${out.smoke})`, out.gossip && `smugglers’ gossip (+${out.gossip})`].filter(Boolean).join(', ')}.`
-  if (s.ending === 'crease' || s.ending === 'free') { const i = s.hex.map((h, i) => [h.houses + (S.SETTLES.includes(h.land) ? .5 : 0), i]).filter(([, i]) => st[i] === 'O').sort((a, b) => b[0] - a[0])[0]?.[1] ?? 0; return `<b>The people have named it ${place(s, i)}</b>, after the first street anybody built there.` }
+  if (s.ending === 'crease' || s.ending === 'free') { const i = S.capital(s, st); return `<b>The people have named it ${place(s, i)}</b>, after the first street anybody built there.` }
   return ''
 }
-function finish(out, before) {
+async function finish(out, before) {
   const e = ENDINGS[s.ending]
-  if (e.win) { sfx.win(); for (let i = 0; i < 9; i++) setTimeout(() => view.burst((Math.random() - .5) * 17, (Math.random() - .5) * 9, [['#b3282d', '#d9b13b'], ['#27509b', '#fff0b8'], ['#58994f', '#d9b13b']][i % 3], 40, 6), i * 160) } else sfx.lose()
-  setTimeout(() => modal(`<h1>${e.name}</h1><p>${e.text}</p><p>${because(out, before)}</p><p>Year ${s.year} · ${S.commons(s)} common ground · ${S.citizens(s)} citizens · suspicion ${s.suspicion}</p>${unlocked ? `<p><b>New posting: ${S.LEVELS[meta.top].name}.</b> ${S.LEVELS[meta.top].text}</p>` : ''}${atlas()}
-    <div class="btns"><button class="btn" data-do="${unlocked ? 'promote' : 'new'}">${unlocked ? 'Take the promotion' : 'New commission'}</button><button class="btn alt" data-do="same">Same map again</button><button class="btn alt" data-do="admire">Look at the map</button><button class="btn alt" data-do="title">Title</button></div>`), e.win ? 1500 : 700)
+  if (e.win) { sfx.win(); await view.celebrate(s.ending, S.capital(s, st), () => view.paintMap(s, st, { looks: [], open: s.ending === 'open' })) } else { sfx.lose(); await wait(700) }
+  if (playing) return
+  modal(`<h1>${e.name}</h1><p>${e.text}</p><p>${because(out, before)}</p><p>Year ${s.year} · ${S.commons(s)} common ground · ${S.citizens(s)} citizens · suspicion ${s.suspicion}</p>${unlocked ? `<p><b>New posting: ${S.LEVELS[meta.top].name}.</b> ${S.LEVELS[meta.top].text}</p>` : ''}${atlas()}
+    <div class="btns"><button class="btn" data-do="${unlocked ? 'promote' : 'new'}">${unlocked ? 'Take the promotion' : 'New commission'}</button><button class="btn alt" data-do="same">Same map again</button><button class="btn alt" data-do="admire">Look at the map</button><button class="btn alt" data-do="title">Title</button></div>`)
 }
 const atlas = () => `<div class="atlas">${Object.entries(ENDINGS).map(([k, e]) => meta.atlas[k] ? `<div><b>${e.name}</b>${meta.atlas[k] > 1 ? ' ×' + meta.atlas[k] : ''}</div>` : `<div class="no">${e.hint}</div>`).join('')}</div>`
 function offer() {
@@ -189,9 +208,9 @@ function notes() {
   const I = (k, t) => `<p><img src="${iconURL(k)}" alt="">${t}</p>`
   modal(`<h1>Field notes</h1><div class="notes">
   <div><h3>Two maps</h3><p>Red is the border Carmine sees, blue the one Cobalt sees. Moving a pin one hex costs 1 ink. Everything the map forecasts will happen.</p></div>
-  <div><h3>Lose by</h3><p>A crown’s mood reaching 0, or suspicion reaching 10. Crowns want a little more land every year.</p></div>
+  <div><h3>Lose by</h3><p>A crown’s mood reaching 0, or suspicion reaching 10. Point at a crown’s card to see what would cheer it up.</p></div>
   <div><h3>Cross them: quarrels</h3>${I('wait', 'Patrols arrive. Settled next year.')}${I('mend', 'Becomes common ground, for good.')}${I('brawl', 'Graves, and both moods drop.')}<p>Quarrels brawl if either mood is under 5, or if two or more quarrels sit next to them. Common ground next door cancels one out.</p></div>
-  <div><h3>Part them: the Crease</h3>${I('soon', 'Newly opened. People come next year.')}${I('grow', 'People move in: landmarks first, then next door.')}${I('seen', 'A surveyor will see this.')}${I('hidden', 'A surveyor will see nothing in this row.')}<p>Each hex holds as many houses as it has Crease neighbours, up to 3.</p></div>
+  <div><h3>Part them: the Crease</h3>${I('soon', 'Newly opened. People come next year.')}${I('grow', 'People move in: landmarks first, then next door.')}${I('seen', 'A surveyor will see this.')}${I('hidden', 'A surveyor will see nothing in this row.')}<p>Each hex holds as many houses as it has Crease neighbours, up to 3. Enough citizens raise a flag. One crown claims your fullest row and the other inspects the next. Hold on through that year and you win.</p></div>
   <div><h3>Keys</h3><p><kbd>↑</kbd> <kbd>↓</kbd> row, <kbd>←</kbd> <kbd>→</kbd> move, <kbd>Tab</kbd> other thread, <kbd>Space</kbd> seal, <kbd>Z</kbd> put back, <kbd>P</kbd> pause, <kbd>M</kbd> sound</p></div>
   <div><h3>Landmarks</h3><p>Point at anything on the map to see what it does on both maps, and on neither.</p></div></div>
   <div class="btns"><button class="btn" data-do="close">Back to the map</button></div>`)
@@ -200,7 +219,7 @@ function pause() { modal(`<h1>Paused</h1><p>Your run is saved. You can close the
 
 function begin(run) {
   s = run; playing = true; busy = false; lesson = 0; close(); $('#title').classList.remove('on'); show(true)
-  view.setLand(s, i => title(s, i)); view.syncMargin(s, false); refresh(false); meta.run = s; save(); if (s.offer) offer(); teach()
+  view.setLand(s, i => place(s, i)); view.syncMargin(s, false); refresh(false); meta.run = s; save(); if (s.offer) offer(); teach()
 }
 const seed = () => Math.floor(Math.random() * 1e9)
 const show = on => { for (const q of ['#year', '#top', '#cW', '#cE', '#tools', '#bottom', '#hint']) $(q).style.visibility = on ? '' : 'hidden' }
@@ -208,8 +227,8 @@ function titleScreen() {
   close(); playing = false; show(false); hideTip()
   const demo = meta.run || S.newGame(20260)
   s = { ...demo, w: demo.w.slice(), e: demo.e.slice() }; if (!meta.run) { s.w = s.w.map((v, r) => r > 4 ? v + 1 : v - (r > 0 && r < 4 ? 1 : 0)); s.e = s.e.map((v, r) => r > 0 && r < 4 ? v + 1 : v) }
-  st = S.statuses(s); view.setLand(s, i => title(s, i)); view.setLines(s); view.sync(s, st, false); view.syncMargin(s, false); view.paintMap(s, st, { looks: [] }); view.setIcons([])
-  $('#title').innerHTML = `<h1>The<br>Crease</h1><p>You draw the border between two rival crowns. You draw it twice, once for each of them. The maps don’t have to agree.</p>
+  st = S.statuses(s); view.setLand(s, i => place(s, i)); view.setLines(s); view.setFlag(s.flag ? s.capital : -1); view.sync(s, st, false); view.syncMargin(s, false); view.paintMap(s, st, { looks: [] }); view.setIcons([])
+  $('#title').innerHTML = `<h1>The<br>Crease</h1><p>You draw the border between two rival crowns. You draw it twice, once for each of them. The maps don’t have to agree.</p><p class="two"><b>Cross the lines</b> until there’s no border left.<br><b>Part them</b>, and grow a secret country in the gap.</p>
   <div class="btns">${meta.run ? `<button class="btn" data-do="resume">Carry on, year ${meta.run.year}</button><button class="btn alt" data-do="new">New commission</button>` : '<button class="btn" data-do="new">Take the commission</button>'}</div>
   <div class="levels">${S.LEVELS.map((l, i) => `<button data-level="${i}" class="${i === meta.level ? 'on' : ''}" ${i > meta.top ? 'disabled title="Win the posting before this one"' : ''}>${l.name}</button>`).join('')}</div><div>${S.LEVELS[meta.level].text}</div>${meta.runs ? atlas() : ''}`
   $('#title').classList.add('on')
@@ -241,7 +260,7 @@ cv.addEventListener('pointermove', e => {
 })
 const up = () => { drag = null; cv.style.cursor = '' }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { if (!drag) hideTip() })
-$('#ui').addEventListener('pointermove', e => { const t = e.target.closest('[data-tip]'); if (t) showTip(TIPS[t.dataset.tip](), e.clientX, e.clientY); else if (e.target !== cv) hideTip() })
+$('#ui').addEventListener('pointermove', e => { const t = e.target.closest('[data-tip]'); if (t) { const card = t.classList.contains('card') && t.getBoundingClientRect(); showTip(TIPS[t.dataset.tip](), card ? (t.id === 'cW' ? card.right - 12 : card.left - 298) : e.clientX, card ? card.top + 90 : e.clientY) } else if (e.target !== cv) hideTip() })
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const open = $('#modal').classList.contains('on'), k = e.key.toLowerCase()

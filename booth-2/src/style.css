@@ -6,7 +6,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #21170f; col
 h1, h2, h3, .fell { font-family: "IM Fell English", serif; font-weight: 400; margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; pointer-events: auto; border: 0; background: none; }
 button:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
-.card { position: absolute; top: 74px; width: 212px; background: var(--paper); border: 1px solid #9c7b45; border-radius: 3px; padding: 10px 12px; box-shadow: 0 6px 18px #0008; pointer-events: auto; }
+.card { position: absolute; top: 82px; width: 212px; background: var(--paper); border: 1px solid #9c7b45; border-radius: 3px; padding: 10px 12px; box-shadow: 0 6px 18px #0008; pointer-events: auto; }
 .card.W { left: 14px; border-top: 6px solid var(--red); } .card.E { right: 14px; border-top: 6px solid var(--blue); }
 .card h2 { font-size: 21px; line-height: 1.05; } .card.W h2 { color: var(--red); } .card.E h2 { color: var(--blue); }
 .who { display: flex; gap: 9px; align-items: center; } .who svg { width: 50px; height: 56px; flex: none; }
@@ -35,7 +35,7 @@ button:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
 .drops { display: flex; gap: 4px; margin-top: 2px; } .drops i { width: 13px; height: 17px; background: #2f1c10; border-radius: 50% 50% 50% 50% / 65% 65% 38% 38%; } .drops i.off { background: #0002; box-shadow: inset 0 0 0 1px #0004; }
 .btn { background: var(--red); color: #fff6df; border-radius: 4px; padding: 10px 20px; font: 21px "IM Fell English", serif; box-shadow: 0 3px 0 #6e1216; } .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #6e1216; } .btn:disabled { opacity: .5; }
 .btn.alt { background: var(--deep); color: var(--ink); box-shadow: 0 3px 0 #a98d53; font-size: 18px; padding: 9px 14px; }
-#hint { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(620px, 60vw); background: #2b1b10f2; color: #ffeec5; padding: 11px 18px; border-radius: 5px; font-size: 17.5px; line-height: 1.28; text-align: center; border: 1px solid #d9b13b; } #hint:empty { display: none; }
+#hint { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(700px, 62vw); background: #2b1b10f2; color: #ffeec5; padding: 11px 18px; border-radius: 5px; font-size: 17.5px; line-height: 1.28; text-align: center; border: 1px solid #d9b13b; } #hint:empty { display: none; }
 #hint button { text-decoration: underline; opacity: .75; font-size: 14px; margin-left: 8px; }
 #tools { position: absolute; left: 14px; bottom: 14px; width: 212px; display: flex; flex-direction: column; gap: 5px; } .tool { background: var(--paper); border: 1px solid #9c7b45; border-radius: 3px; padding: 5px 9px; font-size: 13.5px; line-height: 1.2; pointer-events: auto; } .tool b { font: 16px "IM Fell English", serif; display: block; }
 #tip { position: absolute; width: 264px; background: #2b1b10f7; color: #ffeec5; border-radius: 5px; padding: 9px 12px; font-size: 14.5px; line-height: 1.27; border: 1px solid #d9b13b; display: none; z-index: 5; } #tip h3 { font-size: 19px; color: #ffd76a; } #tip p { margin: 4px 0 0; } #tip .f { border-top: 1px dashed #d9b13b88; padding-top: 5px; margin-top: 6px; font-weight: 700; }
@@ -46,7 +46,7 @@ button:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
 .offers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }   .offer { display: flex; flex-direction: column; justify-content: flex-start; background: #fbf3dc; border: 2px solid #b99a5c; border-radius: 4px; padding: 14px; text-align: left; font-size: 16px; line-height: 1.3; } .offer:hover, .offer:focus-visible { border-color: var(--red); background: #fffaea; } .offer b { font: 22px/1.1 "IM Fell English", serif; display: block; margin-bottom: 6px; }
 .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin-top: 14px; } .notes h3 { font-size: 22px; } .notes p { margin: 2px 0 0; font-size: 15.5px; } .notes p img { width: 21px; vertical-align: -5px; margin-right: 5px; } kbd { background: var(--deep); border-radius: 3px; padding: 0 6px; font: inherit; font-weight: 700; }
 #title { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; padding-left: 7vw; background: linear-gradient(90deg, #150d07ee 0 34%, #150d0700 72%); color: #ffeec5; pointer-events: auto; z-index: 8; } #title.on { display: flex; }
-#title h1 { font-size: clamp(64px, 9vw, 118px); line-height: .9; } #title p { font-size: 21px; max-width: 440px; line-height: 1.3; margin: 18px 0 22px; } #title .btns { display: flex; gap: 12px; align-items: center; }
+#title h1 { font-size: clamp(64px, 9vw, 118px); line-height: .9; } #title p { font-size: 21px; max-width: 440px; line-height: 1.3; margin: 18px 0 16px; } #title .btns { display: flex; gap: 12px; align-items: center; }
 .levels { display: flex; gap: 6px; margin: 20px 0 6px; flex-wrap: wrap; max-width: 460px; } .levels button { border: 1px solid #d9b13b99; border-radius: 3px; padding: 5px 11px; font-size: 15px; } .levels button.on { background: #ffd76a; color: var(--ink); } .levels button:disabled { opacity: .4; cursor: default; }
 .atlas { display: grid; grid-template-columns: repeat(3, auto); gap: 3px 20px; justify-content: start; font-size: 15px; margin-top: 18px; } .atlas .no { opacity: .55; }
 .stamp { position: absolute; left: 50%; top: 46%; font: 74px "IM Fell English", serif; color: #a8242a; border: 8px double #a8242a; border-radius: 10px; padding: 4px 34px; background: #f1e4c3d9; transform: translate(-50%, -50%) rotate(-7deg); animation: st 1s forwards; z-index: 6; white-space: nowrap; } @keyframes st { 0% { transform: translate(-50%, -50%) rotate(-7deg) scale(2.4); opacity: 0; } 14% { transform: translate(-50%, -50%) rotate(-7deg) scale(1); opacity: 1; } 65% { opacity: 1; } to { opacity: 0; } }
@@ -54,3 +54,6 @@ button:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
 @media (max-height: 640px) { .trait { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hot { animation: none; } }
 #tip.dock { right: 14px; bottom: 14px; width: 232px; pointer-events: none; }
+.how { font-size: 13px; line-height: 1.1; margin: 0 0 4px; opacity: .85; } .goal.flag { background: #ffe39a; }
+.ask { margin-top: 7px; font-size: 13.5px; text-decoration: underline dotted; cursor: help; } #tip p b:first-child { color: #ffd76a; }
+#title p.two { font-size: 19px; margin-top: 0; line-height: 1.45; }

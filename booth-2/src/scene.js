@@ -88,15 +88,16 @@ export function createScene(canvas) {
       g.strokeStyle = 'rgba(80,50,20,.28)'; g.lineWidth = 1.6; g.stroke()
       const [r, c] = S.rc(i), x = tx(hexX(r, c)), y = ty(hexZ(r))
       if (h.land === 'plain') { g.strokeStyle = 'rgba(80,60,25,.28)'; g.lineWidth = 2; for (let k = 0; k < 4; k++) { const a = x + (hsh(i * 9 + k) - .5) * 90, b = y + (hsh(i * 7 + k) - .5) * 80; g.beginPath(); g.moveTo(a - 5, b - 6); g.lineTo(a, b); g.lineTo(a + 5, b - 7); g.stroke() } }
-      if (!['plain', 'woods', 'mountain'].includes(h.land)) { g.font = 'italic 25px "IM Fell English"'; g.textAlign = 'center'; g.fillStyle = 'rgba(50,28,12,.85)'; g.fillText(place(i), x, y + 70) }
     })
   }
   function paintMap(s, st, view) {
     const g = mapTex.getContext(); g.drawImage(paper, 0, 0)
+    if (view.open) st = st.map(v => v === 'C' ? 'C' : 'free')
     const wash = (i, rgb, a) => { hexPath(g, i, .985); g.fillStyle = `rgba(${rgb},${a})`; g.fill(); hexPath(g, i, .93); g.strokeStyle = `rgba(${rgb},${a * .55})`; g.lineWidth = 9; g.stroke() }
     st.forEach((v, i) => {
       if (v === 'W') wash(i, '188,52,48', .4)
       else if (v === 'E') wash(i, '46,92,172', .4)
+      else if (v === 'free') wash(i, '92,150,84', .34)
       else if (v === 'X' || v === 'C') {
         g.save(); hexPath(g, i, .985); g.clip()
         const [r, c] = S.rc(i), x = tx(hexX(r, c)), y = ty(hexZ(r))
@@ -105,6 +106,9 @@ export function createScene(canvas) {
         if (v === 'C') { hexPath(g, i, .8); g.fillStyle = 'rgba(246,236,200,.93)'; g.fill(); hexPath(g, i, .9); g.strokeStyle = '#3f7d4d'; g.lineWidth = 12; g.stroke() }
       } else { hexPath(g, i, .985); g.fillStyle = 'rgba(255,226,130,.62)'; g.fill(); hexPath(g, i, .88); g.setLineDash([13, 10]); g.strokeStyle = 'rgba(176,120,10,.9)'; g.lineWidth = 5; g.stroke(); g.setLineDash([]) }
     })
+    // Names go on last, inked over the washes so they stay readable.
+    g.font = '41px "IM Fell English"'; g.textAlign = 'center'; g.lineJoin = 'round'
+    s.hex.forEach((h, i) => { if (!small(h.land)) return; const [r, c] = S.rc(i), x = tx(hexX(r, c)), y = ty(hexZ(r)) + 66; g.strokeStyle = 'rgba(246,234,204,.9)'; g.lineWidth = 10; g.strokeText(place(i), x, y); g.fillStyle = '#2b1609'; g.fillText(place(i), x, y) })
     // Rows being inspected this year, and rows with a garrison.
     for (const l of view.looks) band(g, l.row, l.drunk ? 'rgba(110,90,70,.5)' : l.side === 'W' ? 'rgba(160,20,20,.95)' : 'rgba(20,60,150,.95)', l.side === 'W' ? 5 : -5, [26, 12])
     for (const side of S.SIDES) if (s.intent[side].kind === 'garrison') band(g, s.intent[side].row, side === 'W' ? 'rgba(160,20,20,.8)' : 'rgba(20,60,150,.8)', 0, [4, 9])
@@ -152,6 +156,9 @@ export function createScene(canvas) {
   build('table', [cyl(.5, .05, [0, .27, 0], '#9b6a40', 10), cyl(.09, .26, [0, .13, 0], '#6d4529', 6), cyl(.08, .1, [-.1, .34, .05], '#d9b13b', 6), cyl(.08, .1, [.12, .34, -.04], '#d9b13b', 6)])
   build('graves', [[-.3, 0], [0, -.1], [.28, .04]].map(([x, z]) => box(.13, .22, .06, [x, .11, z], '#7c7a78', [0, x, .08])))
   build('flags', [cyl(.05, 1.15, [0, .57, 0], '#efe3c6', 6), box(.36, .2, .03, [-.2, 1.02, 0], RED), box(.36, .2, .03, [.2, .8, 0], BLUE), ball(.1, [0, 1.17, 0], '#d9b13b')])
+  build('pole', [cyl(.075, 2.1, [0, 1.05, 0], '#6d4529', 6), ball(.17, [0, 2.14, 0], '#d9b13b'), cyl(.4, .08, [0, .04, 0], '#8d8579', 8)])
+  build('cloth', [box(1.25, .8, .035, [.65, 0, 0], '#ffc21f'), box(1.25, .2, .05, [.65, 0, 0], '#fffaf0'), box(.2, .8, .055, [.42, 0, 0], '#fffaf0')])
+  { const m = toy.clone('cloth'); m.emissiveColor = new Color3(.5, .5, .5); proto.cloth.material = m }
   // desk clutter, off the edges of the map
   const prop = (name, parts, x, z, ry = 0, k = 1) => { build(name, parts); const m = proto[name].createInstance(name); m.position.set(x, -.2, z); m.rotation.y = ry; m.scaling.setAll(k); shadows.addShadowCaster(m) }
   prop('inkR', [cyl(1.1, .8, [0, .4, 0], '#5a1216', 12), cyl(.6, .3, [0, .92, 0], '#5a1216', 12), cyl(.7, .12, [0, 1.1, 0], '#d9b13b', 12)], -12.9, -5.4)
@@ -209,7 +216,7 @@ export function createScene(canvas) {
   const HOUSE = [[-.42, -.42, .3], [.4, -.45, -.2], [.02, .55, .1]], HOUSE_L = [[-.55, -.4, .3], [.55, -.42, -.2], [.62, .3, .1]]
   const small = l => !['plain', 'woods', 'mountain'].includes(l)
   function setLand(s, names) {
-    place = names; paintPaper(s); landToys.flat().forEach(drop); hexToys.forEach(h => h.list.forEach(drop)); hexToys = s.hex.map(() => ({ key: '', list: [] })); landToys = s.hex.map((h, i) => {
+    reset(); place = names; paintPaper(s); landToys.flat().forEach(drop); hexToys.forEach(h => h.list.forEach(drop)); hexToys = s.hex.map(() => ({ key: '', list: [] })); landToys = s.hex.map((h, i) => {
       const [r, c] = S.rc(i), x = hexX(r, c), z = hexZ(r)
       if (h.land === 'woods') return [[-.4, .3], [.05, .5], [.45, .22], [-.05, .05], [-.5, -.25], [.4, -.3]].map(([a, b], n) => put('tree', x + a + (hsh(i * 5 + n) - .5) * .15, z + b, .8 + hsh(i + n) * .45, n))
       if (h.land === 'mountain') return [put('mountain', x, z, 1, hsh(i) * 6)]
@@ -233,6 +240,34 @@ export function createScene(canvas) {
       else if (fight) { const n = h.heat ? 2 : 1; for (let q = 0; q < n; q++) { add(put('solW', x - .42 - q * .2, z - .25 + q * .33, 1, -.3), true, q * .06); add(put('solE', x + .42 + q * .2, z - .25 + q * .33, 1, .3), true, .04 + q * .06) } }
     })
   }
+  // The flag: up the pole when it's raised, and off again if the country falls apart.
+  let flag = null
+  function setFlag(i, animate) {
+    if (flag && flag.i === i) return
+    if (flag) { drop(flag.pole); drop(flag.cloth); flag = null }
+    if (i < 0) return
+    const [r, c] = S.rc(i), x = hexX(r, c) + .1, z = hexZ(r) + .38, pole = put('pole', x, z), cloth = put('cloth', x + .03, z); flag = { i, pole, cloth }
+    cloth.position.y = 1.72; cloth.rotation.x = .75
+    if (animate) { pop(pole); cloth.position.y = .35; anims.push({ t: -.35, d: 1.1, f: u => { cloth.position.y = .35 + 1.37 * (1 - (1 - u) ** 2) } }) }
+  }
+  const nap = ms => new Promise(r => setTimeout(r, location.hash === '#test-fast' ? ms * .05 : ms))
+  // Let the ending happen on the map first.
+  async function celebrate(kind, i, repaint) {
+    setIcons([])
+    if (kind !== 'crease') {
+      repaint()
+      for (let r = 0; r < ROWS; r++) { for (const k of S.SIDES) { const p = pins[k][r]; burst(p.position.x, p.position.z, [side3[k].c, '#d9b13b'], 12, 3); p.setEnabled(false) } await nap(150) }
+      for (const k of S.SIDES) { const t = tubes[k]; anims.push({ t: 0, d: .8, f: u => { t.position.y = u * 2.5; t.visibility = 1 - u } }) }
+      await nap(kind === 'free' ? 700 : 1500)
+    }
+    if (kind !== 'open' && i >= 0) {
+      setFlag(i, kind === 'free'); const [r, c] = S.rc(i); focus = { x: hexX(r, c), z: hexZ(r) - .2, k: .55 }; await nap(900)
+      const f = flag; anims.push({ t: 0, d: .7, f: u => { const k = 1 + .55 * Math.sin(u * Math.PI / 2); f.pole.scaling.setAll(k); f.cloth.scaling.setAll(k); f.cloth.position.y = 1.72 * k } })
+      for (let q = 0; q < 7; q++) { burst(hexX(r, c) + (hsh(q) - .5) * 6, hexZ(r) + (hsh(q + 9) - .5) * 4, [['#f2b632', '#fff0b8'], ['#b3282d', '#f2b632'], ['#27509b', '#fff0b8']][q % 3], 30, 5); await nap(260) }
+    }
+    await nap(500)
+  }
+  function reset() { setFlag(-1); focus = null; for (const k of S.SIDES) { pins[k].forEach(p => p.setEnabled(true)); tubes[k].visibility = 1; tubes[k].position.y = 0 } }
   const markX = side => (side === 'W' ? -1 : 1) * 10.55
   function syncMargin(s, animate) {
     margin.forEach(drop); margin = []
@@ -267,6 +302,7 @@ export function createScene(canvas) {
   function lineAt(x, y, row) { const p = ground(x, y); return p ? Math.round((p.x - edgeX(row, 0)) / HW) : 0 }
 
   // ---- loop ----
+  let focus = null, zoom = 1, radius = 30
   let dirty = true, goal = null, active = null, shake = 0, mx = 0, my = 0, time = 0, still = false
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(.05, engine.getDeltaTime() / 1000); time += dt
@@ -276,11 +312,13 @@ export function createScene(canvas) {
     ring.isVisible = !!active
     for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; if (a.t < 0) continue; const u = Math.min(1, a.t / a.d); a.f(u); if (u === 1) anims.splice(i, 1) }
     if (!still) icons.forEach((p, i) => { p.position.y = p.y0 + Math.sin(time * 2.4 + i) * .05 })
+    if (flag) { flag.cloth.rotation.y = Math.sin(time * 3.1) * .22; flag.cloth.rotation.z = Math.sin(time * 4.3) * .05 }
+    { const u = Math.min(1, dt * 2.6), t = focus || { x: 0, z: -.35, k: 1 }; cam.target.x += (t.x - cam.target.x) * u; cam.target.z += (t.z - cam.target.z) * u; zoom += (t.k - zoom) * u; cam.radius = radius * zoom }
     shake *= .88
     cam.alpha = -Math.PI / 2 - (still ? 0 : mx * .025) + (Math.random() - .5) * shake * .02; cam.beta = .5 + (still ? 0 : my * .018) + (Math.random() - .5) * shake * .02
     lamp.intensity = still ? .85 : .84 + Math.sin(time * 7) * .006 + Math.sin(time * 3.1) * .012
   })
-  function fit() { engine.resize(); const a = engine.getRenderWidth() / engine.getRenderHeight(); const w = window.innerWidth; cam.radius = Math.max(29.5, 22.6 / (.565 * a * Math.max(.45, (w - 470) / w))) }
+  function fit() { engine.resize(); const a = engine.getRenderWidth() / engine.getRenderHeight(); const w = window.innerWidth; radius = Math.max(29.5, 22.6 / (.565 * a * Math.max(.45, (w - 470) / w))) }
   window.addEventListener('resize', fit); fit()
   // Slow machine? Give up shadow softness first, then a little sharpness.
   let frames = 0, slow = 0, since = performance.now()
@@ -293,6 +331,7 @@ export function createScene(canvas) {
   })
   if (location.hash === '#test-fast') { engine.setHardwareScalingLevel(3); scene.shadowsEnabled = false; slow = 9 }
   engine.runRenderLoop(() => scene.render())
-  return { engine, scene, setLand, sync, syncMargin, setIcons, paintMap, burst, burstAt, pinAt, hexAt, lineAt, project, markX,
+  scene.executeWhenReady(() => { let n = 0; const o = scene.onAfterRenderObservable.add(() => { if (++n === 3) { scene.onAfterRenderObservable.remove(o); document.querySelector('#boot')?.classList.add('gone') } }) })
+  return { engine, scene, setFlag, celebrate, setLand, sync, syncMargin, setIcons, paintMap, burst, burstAt, pinAt, hexAt, lineAt, project, markX,
     setLines: s => { goal = s }, setActive: a => { active = a }, setHover: i => { halo.isVisible = i >= 0; if (i >= 0) { const [r, c] = S.rc(i); halo.position.set(hexX(r, c), .03, hexZ(r)) } }, look: (x, y) => { mx = x; my = y }, shake: n => { shake = n }, still: v => { still = v } }
 }
