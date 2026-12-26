@@ -50,6 +50,7 @@ export function step(s, plan, eps = 0) {
     for (let k = 0; k < 3; k++) if (s.offer[k] && (s.free || s.wood >= 3)) for (let i = 0; i < S.N; i++) if (!s.tiles[i].b && !s.tiles[i].wall) tryIt(c => S.place(c, k, i), s.free ? -0.5 : 0.8, ['card', k, i, s.offer[k]])
     if (s.wood >= 2) for (let i = 0; i < S.N; i++) { tryIt(c => S.wall(c, i), plan === 'shore' ? 0 : 0.6, ['wall', 0, i, 'wall']) }
     if (s.wood >= 1) for (let i = 0; i < S.N; i++) { tryIt(c => S.dig(c, i), 0.4, ['dig', 0, i, 'dig']) }
+    if (s.wood >= S.moveCost(s)) for (let a = 0; a < S.N; a++) if (s.tiles[a].b?.type === 'cottage') for (let i = 0; i < S.N; i++) if (!s.tiles[i].b && !s.tiles[i].wall) tryIt(c => S.move(c, a, i), 1, ['move', a, i, 'move'])
     if (!best) break
     best[0](s); s.log?.push(best[1][3]); acts_.push(best[1])
   }
@@ -63,7 +64,7 @@ if (!isMainThread) {
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const n = +process.argv[2] || 24, runs = process.argv[3] === undefined ? 2 : +process.argv[3], eps = +process.argv[4] || 0, jobs = []
   const sh = Object.keys(SHORES), om = Object.keys(OMENS)
-  for (let k = 0; k < n; k++) for (const plan of PLANS) jobs.push({ plan, eps, o: { seed: 1000 + k * 77, shore: sh[k % sh.length], omen: om[k % om.length], pool: poolFor(runs) } })
+  for (let k = 0; k < n; k++) for (const plan of PLANS) jobs.push({ plan, eps, o: { seed: 1000 + k * 77, shore: sh[k % sh.length], omen: om[k % om.length], pool: poolFor(runs), mark: +(process.env.MARK || 0) } })
   const W = os.cpus().length, res = []
   await Promise.all(Array.from({ length: W }, (_, q) => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { jobs: jobs.filter((_, i) => i % W === q) } }); w.on('message', m => { res.push(...m); ok() }); w.on('error', no) })))
   const med = a => a.sort((x, y) => x - y)[a.length >> 1]

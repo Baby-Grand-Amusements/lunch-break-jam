@@ -10,7 +10,7 @@ Phaser 4.3.0. It runs the scenes, the loop, input, tweens, particles, the scroll
 
 ## How it plays
 
-Twelve tides, each generally higher than the last. Before each one you place a building from three that washed ashore, and spend wood on walls, digging or extra buildings. Then the sea comes in. Fish ride it inland, pearls ride it back out, and goods always follow the strongest stream. Everything the tide is about to do is drawn on the board before you commit.
+Twelve tides, each generally higher than the last. Before each one you place a building from three that washed ashore, and spend wood on walls, digging, extra buildings or moving one you already have. Then the sea comes in. Fish ride it inland, pearls ride it back out, and goods always follow the strongest stream. Everything the tide is about to do is drawn on the board before you commit.
 
 ## Controls
 
@@ -18,7 +18,7 @@ Twelve tides, each generally higher than the last. Before each one you place a b
 | --- | --- |
 | Mouse | Pick a card, point at a tile to see what would happen, click to build. Point at any bar, top left, to preview that tide. Right-click cancels |
 | `1` `2` `3` | Pick a building |
-| `W` `D` | Wall, dig |
+| `W` `D` `V` | Wall, dig, move a building (click it, then click where it goes) |
 | Arrows, `Enter` | Move the pointer, build |
 | `Z` `R` | Undo, swap the driftage |
 | `Space` | Let the tide in, then hurry it along |
@@ -30,18 +30,19 @@ Touch works too: tap once to preview, again to build.
 
 ## Two ways to win, and one more
 
-- **Hold the shore:** 12 townsfolk still housed after the spring tide.
+- **Hold the shore:** 16 townsfolk still housed after the spring tide (12 on the guided first run).
 - **Let it in:** 16 seafolk living in drowned homes after it.
 - There is a third ending. The title page keeps a space for it.
 
 How I know they work: `tools/bot.mjs` plays whole runs with one plan in mind, over every shore and omen.
 
-| Bot, 30 runs each | Hold the shore | Let it in |
+| Bot | Hold the shore | Let it in |
 | --- | --- | --- |
-| Plans to the last tide, all 12 buildings | won 29 | won 22 |
-| Thinks 2 tides ahead, 8 starting buildings | won 7 | won 18 |
+| Plans to the last tide, full spring tide, all 12 buildings | won 17 of 20 | won 15 of 20 |
+| Thinks 1 tide ahead, full spring tide, 8 starting buildings | won 5 of 25 | won 11 of 25 |
+| Thinks 1 tide ahead, gentle spring tide, 8 starting buildings | won 20 of 25 | won 12 of 25 |
 
-So the shore is safer if you plan for it, and the sea forgives more if you don't. I also had the bot play complete runs to all three endings in the real game, in a browser, with real mouse clicks.
+So the shore rewards planning more, and the sea forgives more if you don't plan. The gentle spring tide is what you meet on open shores until you win one. I also had the bot play complete runs to all three endings in the real game, in a browser, with real mouse clicks.
 
 ## Three reactions I'm proud of
 
@@ -51,14 +52,24 @@ So the shore is safer if you plan for it, and the sea forgives more if you don't
 
 ## What I tested
 
-- `node --test tools/test.mjs`: 17 tests, covering both jobs of all 12 buildings, the spring tide, moving house, the endings, and 400 random runs in which the forecast always matched the tide.
+- `node --test tools/test.mjs`: 19 tests, covering both jobs of all 12 buildings, the spring tide, folk finding new homes, moving buildings, the difficulty steps, the endings, and 400 random runs in which the forecast always matched the tide.
 - In headless Chromium, served from a subfolder: full runs, keyboard play, undo, pausing mid-tide, reloading and resuming, touch, and a double-density screen. No page errors and no outside requests.
 
 ## Rough edges
 
 - I have not heard the sound. It is synthesised, and the machine I built it on has no speakers.
-- Only tested in Chromium, without a graphics card. It ran at roughly 10 to 25 frames a second there. I expect a normal laptop to be smooth, but haven't seen it on one.
-- With all three plans, the bots finish with 20 or more wood unspent, so late-game wood may be too easy to come by.
-- Seal Knoll is the hardest shore for seafolk.
+- I only tested in Chromium. The organizer ran round one at 60 frames a second on a normal laptop. The new ending adds glows and particles, and I haven't measured those on one.
+- The planning bots still finish with roughly 12 to 22 wood. They're cautious about moving buildings, so I expect people to spend more.
+- Seal Knoll was the hardest shore for seafolk in round one. I haven't rebalanced it.
 
 Fonts: Alegreya and Cabin, both under the SIL Open Font License. Licences are in `public/licenses`.
+
+## What changed after the notes
+
+1. **The ending.** Night falls with the tide still high, and lamps come on house by house, from the hill down for townsfolk and from the sea up for seafolk. The scene holds for a few seconds, then the card takes the side panel's place, so the town is never covered.
+2. **The drowned town.** Drowned buildings have a pale rim and sit clear of the water, homes with seafolk in them have lit windows, and the seafolk are brighter.
+3. **Wood.** One new use: move a building, with everyone inside. It costs 3, then 1 more each time. Pearls that wash out to sea no longer pay wood, and the Tide Mill pays a little less.
+4. **The second run.** Open shores have a gentler spring tide until you win one. Halfway through every run the board shows what the spring tide would do. The losing card says what happened, and the board marks where the water got in or which homes stood in a rip.
+5. **Hold the shore** now asks for 16 townsfolk instead of 12, the same as the seafolk goal. The guided first run still asks for 12, on purpose, so it stays kind.
+
+I didn't turn any notes down. Of the ideas offered for wood I took only moving, because one new use was the advice and it helps both plans.
