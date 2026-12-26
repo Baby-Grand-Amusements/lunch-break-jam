@@ -55,7 +55,7 @@ export class View {
     const h = this.engine.getRenderHeight() * this.engine.getHardwareScalingLevel()
     // the hand and the sun's arc take about 235px between them, whatever the window
     this.home.radius = Math.max(9.1 / (h - 235) * h, a < 1.6 ? 13.4 * 1.6 / a : 0) / (2 * Math.tan(.23)) * .93
-    this.home.z = -(150 - 88) / 2 / h * 2 * Math.tan(.23) * this.home.radius * 1.15
+    this.home.z = -(150 - 88) / 2 / h * 2 * Math.tan(.23) * this.home.radius * 1.15 - .32
     this.want.radius = this.home.radius; this.want.z = this.home.z
   }
   puffs() {
