@@ -6,13 +6,15 @@ One night in a boarding house, 10pm to 6am, 60 s per hour at 1x. Pause any time 
 Thump = beat, Rumble = bass, Hum = chords, Tune = melody.
 Every lodger makes some, likes some, hates some and has one habit.
 
-- Loudness 1 stays in the room, 2 reaches next door, 3 reaches two rooms away. Thick walls cost 2. Open pipes cost 0.
-- What a lodger likes cancels what they hate. Net hate wakes them and raises temper; at half temper they bang (a Thump), at full they storm out.
-- 3 types linked by earshot = a groove: members stop minding each other and stay as they are.
-- 4 types and 4 lodgers = the Song: everyone in it gets one louder, and the meter fills. Bangs from outsiders knock it back.
-- HUSH: 8 beds filled, everybody asleep at 6am. CHORUS: fill the Song meter before then. LOSE: three storm out.
+- Loudness 1 stays in the room, 2 reaches next door, 3 reaches two rooms away. Brick walls cost 2. Open pipes cost 0.
+- What a lodger likes cancels what they hate. What is left over wakes them and raises their temper; at half temper they bang on the wall (a Thump), at full they walk out.
+- Sleepers stir by themselves after about two to three hours. Cocoa in bed gives a deep sleep that lasts five.
+- **Hush:** 9 beds filled, everybody asleep at 6am.
+- **The Chorus:** link all four types in earshot with 4 lodgers who are not annoyed, then count them in. Three verses need 4, 6 and 8 parts. Taps, lamps, trains and rain count as parts. Members stop minding each other and get one louder, which is also how the Song upsets everyone outside it. Bangs from outsiders knock it back.
+- **Lose:** three walk out. Dawn with neither win is an ordinary night.
 - Tools: who gets in, where they sleep (one slow lift, moving wakes them), valves, cups (cocoa or coffee).
-- Known in advance: street and weather noises on the timeline. They count as parts too.
+- Street and weather noises are on the timeline from the start.
 
-Files: `data.js` content, `sim.js` rules (no engine), `music.js` + `synth.js` score and instruments (no engine),
-`audio.js`, `art.js`, `view.js`, `ui.js`, `main.js` on LittleJS. `tools/` has bots and audio checks for Node.
+Files: `data.js` content, `sim.js` rules (no engine), `music.js`, `synth.js`, `mixspec.js` score, instruments and levels (no engine),
+`audio.js`, `art.js`, `view.js`, `ui.js`, `main.js` on LittleJS.
+`tools/`: `bots.mjs` win rates, `length.mjs` run length, `pace.mjs` how busy each hour is, `invariants.mjs` rule checks, `audiocheck.mjs` music by numbers, `seeds.mjs` first house.
