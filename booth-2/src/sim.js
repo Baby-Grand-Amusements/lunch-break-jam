@@ -2,7 +2,7 @@
 // the live forecast and for the real year-end, so the forecast never lies.
 export const ROWS = 8, COLS = 11, YEARS = 12
 const T = globalThis.TUNE || {}
-export const NEED_COMMONS = T.commons ?? 14, NEED_CITIZENS = T.citizens ?? 26, GREED = T.greed ?? 1, ALARM = T.alarm ?? 2
+export const NEED_COMMONS = T.commons ?? 14, NEED_CITIZENS = T.citizens ?? 20, GREED = T.greed ?? 1, ALARM = T.alarm ?? 2
 export const CALM = 5, MAX = 10
 export const SIDES = ['W', 'E']
 
@@ -153,7 +153,13 @@ export function splits(s, st = statuses(s)) {
 }
 
 export const SETTLES = ['mill', 'chapel', 'inn', 'market', 'fort', 'mine']
+// Was this land already nobody's when the year began?
+export const settledIn = (s, i) => { const [r, c] = rc(i); return c >= s.w0[r] && c < s.e0[r] }
 export function growth(s, i, st) {
+  // Word takes a year to get round, so newly opened land stays empty until the next.
+  return settledIn(s, i) ? room(s, i, st) : 0
+}
+export function room(s, i, st) {
   const h = s.hex[i]
   if (h.land === 'mountain') return 0
   const company = NB[i].filter(n => st[n] === 'O').length
@@ -171,6 +177,7 @@ const clone = s => ({ ...s, w: s.w.slice(), e: s.e.slice(), w0: s.w0.slice(), e0
 export function resolve(s0) {
   const s = clone(s0), st = statuses(s0), ev = []
   const mood = { W: [], E: [] }
+  const called = i => { const l = s0.hex[i].land; return l === 'plain' ? 'village' : LAND[l].name.toLowerCase() }
   const add = (side, n, why) => { if (n) mood[side].push({ n, why }) }
   const show = { W: shown(s0, 'W', st), E: shown(s0, 'E', st) }
 
@@ -184,7 +191,7 @@ export function resolve(s0) {
     if (k === 'bram' && show[other] > show[side]) add(side, -1, 'the other map looks bigger')
     if (it.kind === 'covet') {
       const ok = st[it.hex] === side || 'XC'.includes(st[it.hex])
-      add(side, ok ? 2 : -1, ok ? `was given the ${LAND[s.hex[it.hex].land].name.toLowerCase()}` : `was refused the ${LAND[s.hex[it.hex].land].name.toLowerCase()}`)
+      add(side, ok ? 2 : -1, ok ? `was given the ${called(it.hex)}` : `was refused the ${called(it.hex)}`)
     }
   }
   let ink = 0, gossip = 0
@@ -237,7 +244,7 @@ export function resolve(s0) {
 
   // 4. People move.
   s.hex.forEach((h, i) => {
-    if (st[i] === 'O') { const g = growth(s0, i, st); if (g) { h.houses += g; ev.push({ t: 'grow', i, n: g }) } }
+    if (st[i] === 'O') { const g = growth(s0, i, st); if (g) { h.houses += g; ev.push({ t: 'grow', i, n: g }) } else if (!settledIn(s0, i) && room(s0, i, st)) ev.push({ t: 'soon', i }) }
     else if ((st[i] === 'W' || st[i] === 'E') && h.houses > 0) { h.houses--; ev.push({ t: 'leave', i }) }
   })
 
@@ -268,7 +275,7 @@ export function resolve(s0) {
 }
 // Not advertised: common ground on the edge of a half-grown country.
 function freeCity(s, st, o) {
-  return o.commons >= (T.fc ?? 7) && o.citizens >= (T.fp ?? 16) && st.some((v, i) => v === 'C' && NB[i].filter(n => st[n] === 'O' && s.hex[n].houses > 0).length >= 2)
+  return o.commons >= (T.fc ?? 7) && o.citizens >= (T.fp ?? 14) && st.some((v, i) => v === 'C' && NB[i].filter(n => st[n] === 'O' && s.hex[n].houses > 0).length >= 2)
 }
 
 // Commit a year.
@@ -289,10 +296,10 @@ export function takeTool(s, t) {
 }
 export const BASE_INK = T.ink ?? 6
 export const LEVELS = [
-  { name: 'Clerk', text: 'A forgiving first posting.', commons: 11, citizens: 22, ink: 6, mood: 6 },
-  { name: 'Surveyor', text: 'Both goals are further off.', commons: 14, citizens: 26, ink: 6, mood: 6 },
-  { name: 'Cartographer', text: 'As Surveyor, with 5 ink a year.', commons: 14, citizens: 26, ink: 5, mood: 6 },
-  { name: 'Royal Cartographer', text: 'As Cartographer. Both crowns start sour, at mood 5.', commons: 14, citizens: 26, ink: 5, mood: 5 },
+  { name: 'Clerk', text: 'A forgiving first posting.', commons: 11, citizens: 17, ink: 6, mood: 6 },
+  { name: 'Surveyor', text: 'Both goals are further off.', commons: 14, citizens: 20, ink: 6, mood: 6 },
+  { name: 'Cartographer', text: 'As Surveyor, with 5 ink a year.', commons: 14, citizens: 20, ink: 5, mood: 6 },
+  { name: 'Royal Cartographer', text: 'As Cartographer. Both crowns start sour, at mood 5.', commons: 14, citizens: 20, ink: 5, mood: 5 },
 ]
 const rules = l => ({ commons: NEED_COMMONS, citizens: NEED_CITIZENS, ink: BASE_INK, mood: 6, ...(l === undefined ? {} : LEVELS[l]) })
 

@@ -53,3 +53,4 @@ button:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
 @media (max-width: 1240px) { .goal { width: 190px; } .susp { width: 180px; } #year .fell { font-size: 22px; } }
 @media (max-height: 640px) { .trait { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hot { animation: none; } }
+#tip.dock { right: 14px; bottom: 14px; width: 232px; pointer-events: none; }

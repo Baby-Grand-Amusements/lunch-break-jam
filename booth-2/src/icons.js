@@ -7,6 +7,7 @@ const G = {
   seen: ['#ffd9a8', g => { g.fillStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(-34, 0); g.quadraticCurveTo(0, -36, 34, 0); g.quadraticCurveTo(0, 36, -34, 0); g.fill(); g.stroke(); g.fillStyle = '#c2352b'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill() }],
   hidden: ['#dfe6cf', g => { g.lineWidth = 6; g.beginPath(); g.moveTo(-32, -6); g.quadraticCurveTo(0, 28, 32, -6); g.stroke(); for (const [a, b, c, d] of [[-22, 6, -30, 18], [0, 12, 0, 26], [22, 6, 30, 18]]) l(g, a, b, c, d) }],
   grow: ['#fff0b8', g => { house(g, 0, 4, 1) }],
+  soon: ['#f3e6c3', g => { g.lineWidth = 7; l(g, 0, -30, 0, 34); g.lineWidth = 5; g.fillStyle = '#d9941f'; g.beginPath(); g.moveTo(-26, -24); g.lineTo(18, -24); g.lineTo(32, -11); g.lineTo(18, 2); g.lineTo(-26, 2); g.closePath(); g.fill(); g.stroke() }],
   covetW: ['#e9a39a', g => crown(g, '#b3282d')],
   covetE: ['#a9c0e6', g => crown(g, '#27509b')],
   gossip: ['#e9d3f0', g => { g.fillStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, -6, 33, 23, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-14, 13); g.lineTo(-22, 32); g.lineTo(2, 17); g.fill(); g.stroke(); g.fillStyle = INK; for (const x of [-14, 0, 14]) { g.beginPath(); g.arc(x, -6, 4.5, 0, 7); g.fill() } }],
