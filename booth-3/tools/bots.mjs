@@ -10,7 +10,7 @@ const idle = s => { }
 const lazy = () => (s, r) => { if (s.door) io.place(s, s.door.ids[r() * 2 | 0], free(s)[r() * free(s).length | 0]) }
 const hushScore = (s, id, room) => { const p = S.preview(s, id, room); let v = 0
   // what will still be making noise once people are asleep matters most
-  for (const h of p.in) { const settled = !LODGERS[h.key] || LODGERS[h.key].asleep; v += h.op * h.level * (settled ? 3 : 1) }
+  for (const h of p.in) { const settled = h.when == 'asleep' || !LODGERS[h.key] || LODGERS[h.key].asleep && S.get(s, h.key)?.asleep; v += h.op * h.level * (settled ? 3 : 1) }
   for (const o of p.out) v += o.op * o.level * (o.when == 'asleep' ? 3 : 1)
   if (LODGERS[id].needsLike && !p.in.some(h => h.op > 0)) v -= 4
   return v }
@@ -32,7 +32,7 @@ const hushBot = () => { let next = 0; return s => {
 } }
 const chorusBot = () => { let next = 0; return s => {
   const have = () => s.lodgers.map(l => LODGERS[l.id]).flatMap(L => [L.awake, L.asleep]).filter(Boolean).map(n => n[0])
-  const linkScore = (id, r) => { const p = S.preview(s, id, r), L = LODGERS[id]; const h = have(); let v = 0
+  const linkScore = (id, r) => { const p = S.preview(s, id, r), L = LODGERS[id]; p.in = p.in.filter(x => x.when == 'now'); const h = have(); let v = 0
     if (!L.awake) v -= 2; else if (!h.includes(L.awake[0])) v += 9
     const conn = new Set([...p.in.filter(x => LODGERS[x.key]).map(x => x.key), ...p.out.filter(o => o.when == 'awake').map(o => o.id)])
     v += conn.size * 3; for (const h of p.in) v += h.op * h.level * .7; for (const o of p.out) v += o.op * .5; return v }
