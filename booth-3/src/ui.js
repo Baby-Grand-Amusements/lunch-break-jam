@@ -101,7 +101,7 @@ function topBar(s, app) {
   g.fillStyle = '#fff'; g.beginPath(); g.arc(X(s.t), 26, 7, 0, 7); g.fill()
   // what is coming
   const n = s.events.find(e => s.t < e.start + e.dur)
-  if (n) { const i = S.evInfo(n), on = S.eventOn(s, n); text(on ? 'Outside now' : `Outside at ${S.clock(n.start)}`, 716, 15, 14, on ? GOLD : SOFT, { style: '700' }); icon(i.type, 722, 34, 6); text(`${i.name}, ${i.where}`, 734, 34, 15, TYPE[i.type].color, { style: '700' }) }
+  if (n) { const i = S.evInfo(n), on = S.eventOn(s, n); text(on ? 'Outside now' : `Outside at ${S.clock(n.start)}`, 716, 15, 14, on ? GOLD : SOFT, { style: '700' }); icon(i.type, 722, 34, 6); text(`${i.name}, ${i.where}`, 734, 34, 15, TYPE[i.type].color, { style: '700', max: 190 }) }
   else text('Quiet outside until morning', 716, 25, 15, SOFT)
   button('pause', 934, 8, 96, 32, app.paused ? 'Resume' : 'Pause', { hot: app.paused })
   for (const k of [1, 2, 3]) button('speed' + k, 1038 + (k - 1) * 38, 8, 34, 32, k + 'x', { hot: !app.paused && app.speed == k, size: 15 })
@@ -255,6 +255,7 @@ export function night(s, app) {
 }
 const LOBBY_Y = A.LOBBY.y
 function warning(s) {
+  if (s.over) return ['The night is over', SOFT]
   const l = [...s.lodgers].filter(l => l.room != null && l.net > 0 && !l.asleep && !LODGERS[l.id].stays).sort((a, b) => b.temper - a.temper)[0]
   if (l && l.temper > 75) return [`${name(l.id)} is about to walk out!`, RED]
   if (s.songOn && !s.stalled) return ['The whole house is humming', GOLD]
@@ -303,7 +304,7 @@ export function endScreen(s, app) {
   title({ hush: 'Hush', chorus: 'The Chorus', dawn: 'An ordinary night', lost: 'Three out the door' }[s.over], 640, 134, 42, col, 'center')
   const awake = s.lodgers.filter(l => !l.asleep).map(l => name(l.id)), join = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]
   const why = { hush: `Six o'clock, ${s.lodgers.length} beds, and not one open eye. You did that.`, chorus: `At ${S.clock(s.t)} the whole street threw open its windows to listen. ${s.peak} parts at its height.`,
-    dawn: s.lodgers.length < S.TUNE.beds ? `Six o'clock, and only ${s.lodgers.length} of ${S.TUNE.beds} beds filled.${awake.length ? ` ${join(awake)} still awake.` : ' At least they slept.'}` : `Six o'clock, and ${join(awake)} ${awake.length > 1 ? 'were' : 'was'} still awake. So close.`,
+    dawn: s.lodgers.length < S.TUNE.beds ? `Six o'clock, and only ${s.lodgers.length} of ${S.TUNE.beds} beds filled.${awake.length ? ` ${join(awake)} still awake.` : ' At least they slept.'}` : `Six o'clock, and ${join(awake)} ${awake.length > 1 ? 'were' : 'was'} still awake.${awake.length < 3 ? ' So close.' : ''}`,
     lost: `${join(s.log.filter(e => e.kind == 'storm').map(e => name(e.who)))} walked out by ${S.clock(s.t)}. The landlady would like a word.` }[s.over]
   wrap(why, 640, 180, 560, 19, PALE, { align: 'center', lh: 24 })
   if (win) for (let i = 0; i < 3; i++) star(560 + i * 80, 268, 28, i < s.stars ? GOLD : '#4c3a68')
@@ -314,6 +315,6 @@ export function endScreen(s, app) {
   for (const [ic, t, c] of news.slice(0, 4)) { box(360, y - 13, 560, 28, PANEL2, 8); icon(ic, 380, y + 1, 7, c); text(t, 398, y + 1, 16.5, c, { style: '700' }); y += 34 }
   if (!news.length || !win) { const ev = s.log.filter(e => ['storm', 'bang', 'wake', 'love', 'song'].includes(e.kind)).slice(-Math.max(3, 6 - news.length)); y += 6; text('How it went', 640, y, 15, SOFT, { align: 'center', style: '700' }); y += 24; for (const e of ev) { if (y > 512) break; const [t, c] = logText(s, e); text(`${S.clock(e.t)}  ${t}`, 640, y, 16, c, { align: 'center' }); y += 22 } }
   button('new', 340, 548, 190, 48, 'New house', { hot: true, size: 18 }); button('restart', 545, 548, 190, 48, 'Same house again', { size: 17 }); button('book', 750, 548, 190, 48, 'Guest book', { size: 17 })
-  text(app.toNext, 640, 617, 15, SOFT, { align: 'center' })
+  text(app.toNext || '', 640, 617, 15, SOFT, { align: 'center' })
 }
 function star(x, y, r, c) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .46 : r; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q) } g.closePath(); g.fill() }

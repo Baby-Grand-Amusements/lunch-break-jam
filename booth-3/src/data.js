@@ -42,7 +42,7 @@ export const LODGERS = {
   echo:    { name: 'The Echo', short: 'Echo', job: 'was here before you', likes: [], hates: [], stays: 1,
              habit: 'Repeats the loudest noise it hears, two loud. Rests when there is nothing to repeat.', unlock: 'Win by Chorus' },
   corvina: { name: 'Madame Corvina', short: 'Corvina', job: 'soprano', awake: ['tune', 3], likes: ['thump'], hates: ['tune'], adult: 1,
-             habit: 'The Song fills twice as fast with her in it. Awake, she wakes everyone in earshot on the hour.', needsLike: 1, unlock: 'Find 4 secrets' },
+             habit: 'The Song fills half again as fast with her in it. Awake, she wakes everyone in earshot on the hour.', needsLike: 1, unlock: 'Find 4 secrets' },
 }
 export const BASE = Object.keys(LODGERS).filter(k => !LODGERS[k].unlock)
 
@@ -57,7 +57,7 @@ export const EVENTS = {
   coal:    { name: 'Coal delivery',      type: 'thump',  level: 2, dur: 40, rooms: row(0), where: 'first floor' },
   wedding: { name: 'Wedding party',      type: 'tune',   level: 2, dur: 55, rooms: col(0), where: 'street side' },
   wires:   { name: 'Singing wires',      type: 'hum',    dur: 60, rooms: col(0), where: 'street side' },
-  wind:    { name: 'Wind in the chimney', type: 'rumble', dur: 60, rooms: col(2), where: 'chimney side' },
+  wind:    { name: 'Chimney wind', type: 'rumble', dur: 60, rooms: col(2), where: 'chimney side' },
 }
 export const DAWN_EVENTS = {
   milk:    { name: 'Milk cart',          type: 'thump',  level: 2, dur: 24, rooms: row(0), where: 'first floor' },

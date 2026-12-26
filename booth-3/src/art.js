@@ -251,7 +251,7 @@ function drawRoom(g, r, paper, pat, fixture, lit) {
   if (lit) { const q = g.createRadialGradient(134, 30, 4, 118, 60, 120); q.addColorStop(0, 'rgba(255,224,150,.55)'); q.addColorStop(.5, 'rgba(255,200,120,.14)'); q.addColorStop(1, 'rgba(40,10,50,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H) }
   else { const q = g.createLinearGradient(80, 30, 40, H); q.addColorStop(0, 'rgba(140,170,255,.24)'); q.addColorStop(1, 'rgba(140,170,255,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(77, 36); g.lineTo(101, 36); g.lineTo(76, fl + 6); g.lineTo(20, fl + 6); g.fill() }
 }
-let roomsC, sceneC
+let roomsC, sceneC, skyC
 export function paintRooms(s) {
   if (!roomsC) roomsC = canvas(RW * 4, RH * 6)
   const [c, g] = roomsC
@@ -262,16 +262,22 @@ export function paintRooms(s) {
   }
   return c
 }
-// Sky, street, roof, front hall, lift shaft and all the walls
-export function paintScene(s) {
-  if (!sceneC) sceneC = canvas(1280, 720)
-  const [c, g] = sceneC, q = S(g); g.clearRect(0, 0, 1280, 720)
+// The sky on its own, so morning can come up behind the house
+export function paintSky(s) {
+  if (!skyC) skyC = canvas(1280, 720)
+  const [c, g] = skyC, q = S(g)
   const sky = g.createLinearGradient(0, 0, 0, 720); sky.addColorStop(0, '#0d1b33'); sky.addColorStop(.6, '#1d3557'); sky.addColorStop(1, '#33506e'); g.fillStyle = sky; g.fillRect(0, 0, 1280, 720)
   let h = s.seed * 97 + 5; const r = () => (h = (h * 16807) % 2147483647) / 2147483647
   for (let i = 0; i < 130; i++) { g.globalAlpha = .2 + r() * .7; q.el(r() * 1280, 50 + r() * 340, .6 + r() * 1.1).fill('#fff6dc') } g.globalAlpha = 1
   q.el(838, 112, 21).fill('#fdf1cf'); q.el(846, 106, 18).fill('#152845')
   // rooftops behind
   for (const [layer, col, base] of [[0, '#1a2f4e', 560], [1, '#142440', 610]]) for (let x = -20; x < 1280;) { const w = 46 + r() * 70, t = base - 90 - r() * (170 - layer * 60); g.fillStyle = col; g.fillRect(x, t, w, 400); if (r() > .5) { g.beginPath(); g.moveTo(x - 4, t); g.lineTo(x + w / 2, t - 24); g.lineTo(x + w + 4, t); g.fill() } g.fillStyle = '#f7c86a'; for (let i = 0; i < 5; i++) if (r() > .72) { g.globalAlpha = .6; g.fillRect(x + 8 + r() * (w - 18), t + 14 + r() * 130, 5, 7); g.globalAlpha = 1 } x += w }
+  return c
+}
+// Street, roof, front hall, lift shaft and all the walls
+export function paintScene(s) {
+  if (!sceneC) sceneC = canvas(1280, 720)
+  const [c, g] = sceneC, q = S(g); g.clearRect(0, 0, 1280, 720)
   // pavement
   g.fillStyle = '#2b2942'; g.fillRect(0, 644, 1280, 76); g.fillStyle = '#4a4664'; g.fillRect(0, 644, 1280, 5)
   // body of the house
