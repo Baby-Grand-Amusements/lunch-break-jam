@@ -32,7 +32,7 @@ export function newNight(seed, unlocked = []) {
     song: 0, songOn: false, singing: false, ready: false, groove: [], near: [], thickH: [], thickV: [], pipes: [], fixtures: [], events: [], bangs: [],
     trips: [], pairs: [], log: [], found: [], over: null, timers: {}, refused: 0, left: [], wokenBy: {}, peak: 0, lastHour: 0,
   }
-  const pool = [...BASE, ...unlocked]
+  const pool = [...BASE, ...unlocked]; s.unl = unlocked
   // thick walls: v = between col c and c+1 on a row, h = between row r and r+1 on a column
   const vs = [], hs = []
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS - 1; c++) vs.push(r * COLS + c)
@@ -301,7 +301,7 @@ export function serve(s, id, cup) {
   if (!canServe(s, id, cup)) return false
   const l = get(s, id)
   s.cups--
-  if (cup == 'cocoa') { l.temper = Math.max(0, l.temper - 35); if (l.asleep) { l.stir = s.t + 300; l.deep = true } else { l.drowsy += 60; l.coffee = 0; l.cocoa = 1 } }
+  if (cup == 'cocoa') { l.temper = Math.max(0, l.temper - 35); if (l.asleep) { l.stir = s.t + 300; l.deep = true } else { l.drowsy = Math.min(100, l.drowsy + 60); l.coffee = 0; l.cocoa = 1 } }
   else { l.coffee = TUNE.coffeeTime; l.asleep = false; l.drowsy = 0; l.temper = Math.max(0, l.temper - 10); l.cocoa = 0 }
   log(s, cup, id); refresh(s)
   return true
@@ -356,6 +356,7 @@ function stormOut(s, l) {
   const p = partner(s, l.id)
   drop(s, l.id); s.strikes++
   if (p && get(s, p)) { log(s, 'storm', p, { by: l.id, love: 1 }); drop(s, p); s.strikes++ }
+  refresh(s)
   if (s.strikes >= TUNE.strikes) end(s, 'lost')
 }
 function drop(s, id) { s.lodgers = s.lodgers.filter(l => l.id != id); s.trips = s.trips.filter(t => t.id != id); s.pairs = s.pairs.filter(p => !p.includes(id)); s.left.push(id) }
@@ -382,7 +383,7 @@ function secrets(s, dt) {
   const lull = get(s, 'lull')
   if (dot && !dot.asleep && lull && lull.asleep && dot.hears.some(h => h.key == 'lull')) { secret(s, 'lullaby', 'dot'); sleep(s, dot) }
   const echo = get(s, 'echo'), an = get(s, 'anselm')
-  if (echo && an && hold(s, 'rest', an.room != null && echo.room != null && !an.asleep && neighbors(echo.room).includes(an.room), dt) > 55) { secret(s, 'rest', 'echo'); log(s, 'gone', 'echo'); drop(s, 'echo'); s.rested = 1 }
+  if (echo && an && hold(s, 'rest', an.room != null && echo.room != null && !an.asleep && neighbors(echo.room).includes(an.room), dt) > 55) { secret(s, 'rest', 'echo'); log(s, 'gone', 'echo'); drop(s, 'echo'); s.rested = 1; refresh(s) }
   if (s.songOn && s.best.keys.length >= 9) secret(s, 'encore', s.best.people[0])
 }
 
@@ -405,7 +406,7 @@ function onHour(s) {
     const tom = get(s, 'tomas')
     if (tom && tom.room != null) {
       let n = 0
-      for (const l of s.lodgers) if (l.id != 'tomas' && l.hears?.some(h => h.key == 'tomas')) { l.temper = 0; l.drowsy += 40; n++ }
+      for (const l of s.lodgers) if (l.id != 'tomas' && l.hears?.some(h => h.key == 'tomas')) { l.temper = 0; l.drowsy = Math.min(100, l.drowsy + 40); n++ }
       tom.drowsy = 60
       if (n) secret(s, 'bread', 'tomas')
     }
@@ -492,10 +493,18 @@ export function preview(s, id, room) {
   const occ = c.lodgers.find(x => x.room == room && x.id != id)
   if (!l) { l = makeLodger(id, room); c.lodgers.push(l) }
   if (occ) occ.room = l.room ?? null
+  for (const t of s.trips) { const o = c.lodgers.find(x => x.id == t.id); if (o && o != l && o.room == null) o.room = t.to } // whoever is in the lift counts as arrived
   l.room = room; l.asleep = false
   const L = LODGERS[id], out = []
   c.groove = []; refresh(c)
-  const inn = l.hears.map(h => ({ ...h, op: rawOp(id, h.type) }))
+  const inn = l.hears.map(h => ({ ...h, op: rawOp(id, h.type), when: 'now' }))
+  // and what the neighbors will be making when they nod off, or wake up
+  for (const o of c.lodgers) if (o.id != id && o.room != null) {
+    const M = LODGERS[o.id], st = o.asleep ? 'awake' : 'asleep', n = M[st], cur = o.asleep ? M.asleep : M.awake
+    if (!n || cur && cur[0] == n[0]) continue
+    const lv = n[1] - reach(c, o.room, { down: M.down }).d[room]
+    if (lv >= .5) inn.push({ key: o.id, by: o.id, type: n[0], level: Math.max(1, Math.round(lv)), op: rawOp(id, n[0]), when: st })
+  }
   for (const o of c.lodgers) if (o.id != id && o.room != null) for (const st of ['awake', 'asleep']) {
     if (!L[st]) continue
     const lv = L[st][1] - reach(c, room, { down: L.down }).d[o.room]

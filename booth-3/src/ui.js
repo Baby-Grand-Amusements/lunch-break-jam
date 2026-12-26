@@ -33,7 +33,7 @@ export function button(id, x, y, w, h, label, { on = true, hot = false, size = 1
 }
 const portrait = (id, x, y, size, pose = 'act') => { const q = A.sheet[id + pose]; q && sheetCanvas.c && g.drawImage(sheetCanvas.c, q.x, q.y, q.s, q.s, x, y, size, size) }
 const bust = (id, x, y, size) => { // head and shoulders in a round frame
-  const q = A.sheet[id + 'stand'], k = id == 'dot' ? .56 : id == 'biscuit' ? .52 : id == 'tomas' || id == 'corvina' ? .24 : .3
+  const q = A.sheet[id + 'stand'], k = id == 'dot' ? .47 : id == 'biscuit' ? .52 : id == 'tomas' || id == 'corvina' ? .24 : .3
   g.save(); g.beginPath(); g.arc(x + size / 2, y + size / 2, size / 2, 0, 7); g.fillStyle = '#5a4476'; g.fill(); g.clip()
   g.drawImage(sheetCanvas.c, q.x + q.s * .24, q.y + q.s * (k - .02), q.s * .52, q.s * .52, x, y, size, size); g.restore()
   g.strokeStyle = '#8f78b3'; g.lineWidth = 2; g.beginPath(); g.arc(x + size / 2, y + size / 2, size / 2, 0, 7); g.stroke()
@@ -155,7 +155,7 @@ function previewPanel(s, app, y) {
   const row = (type, t, op, extra) => { icon(type, PX + 22, yy, 6.5); text(t, PX + 36, yy, 15, TYPE[type].color, { style: '700' }); const w = width(t, 15, '700'); icon(op > 0 ? 'like' : op < 0 ? 'hate' : 'dot', PX + 50 + w, yy, 6.5, op > 0 ? GREEN : RED); text((op > 0 ? 'likes it' : op < 0 ? 'hates it' : 'does not mind') + (extra || ''), PX + 61 + w, yy, 15, op > 0 ? GREEN : op < 0 ? RED : SOFT); yy += 18 }
   const inn = [...p.in].sort((a, b) => a.op - b.op).slice(0, 4)
   if (!inn.length) { text('Nothing right now.', PX + 22, yy, 15, PALE); yy += 18 }
-  for (const h of inn) row(h.type, sourceName(s, h), h.op)
+  for (const h of inn) row(h.type, sourceName(s, h), h.op, h.when == 'asleep' ? ', once asleep' : h.when == 'awake' ? ', if awake' : '')
   yy += 8; text(`Who would hear ${L.short}`, PX + 14, yy, 15, SOFT, { style: '700' }); yy += 19
   const out = [...p.out].sort((a, b) => a.op - b.op); let n = 0
   if (!out.length) text(L.awake || L.asleep ? 'Nobody.' : `Nobody. ${L.short} makes no noise.`, PX + 22, yy, 15, PALE)
@@ -283,6 +283,8 @@ export function helpScreen(app) {
   const cols = [
     [['Noise', 'Two arcs reach next door. Three reach two rooms away. Brick walls count double. An open pipe carries sound for free.'], ['Likes and hates', 'A noise they like cancels one they hate. Left with too much of the hated kind, people wake, bang on the wall, then walk out.'], ['Tracing it', 'Point at anyone to see and hear only their noises. Zigzag lines are hated, smooth lines are liked.'], ['Pausing', 'Space stops the clock. Everything still works while it is stopped.']],
     [['Hush', 'Fill nine beds and have everyone asleep at six. Snoring is fine. People stir after about two hours of sleep, so watch who is due. Cocoa carries them to morning.'], ['The Chorus', 'Link a Thump, a Rumble, a Hum and a Tune, with at least four lodgers, none of them annoyed. Count them in. Verse two needs six parts and verse three needs eight. Taps, lamps and the weather count.'], ['Keys', 'Space pause. 1 2 3 speed. Arrows and Enter pick up and put down. Q cocoa, E coffee. Z X V valves. C count in. M sound. R start over.']]]
+  box(184, 508, 912, 124, '#221832', 12); const EX = { thump: 'Barks, typing, bread, walls being banged', rumble: 'Snoring, cellos, skittles, trains', hum: 'Chants, machines, knitters, rain', tune: 'Trombones, babies, sleep-singing, cats' }
+  TYPES.forEach((t, i) => { const x = 204 + i * 226; icon(t, x + 12, 538, 12); title(TYPE[t].name, x + 34, 538, 19, TYPE[t].color); text(`${TYPE[t].part} in the Song`, x, 566, 15, PALE, { style: '700' }); wrap(EX[t], x, 588, 200, 15, SOFT, { lh: 17 }) })
   cols.forEach((c, i) => { let y = 152; for (const [h, t] of c) { title(h, 184 + i * 466, y, 19, PALE); y = wrap(t, 184 + i * 466, y + 26, 440, 17, '#e6d8ee', { lh: 21 }) + 22 } })
 }
 export function bookScreen(app) {

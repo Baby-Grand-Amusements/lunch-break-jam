@@ -84,3 +84,5 @@ export function band(s, { focus = null, dim = false, silent = false, panOf } = {
   }
   if (pulses.length > 400) pulses.splice(0, pulses.length - 400)
 }
+// for checking levels in a browser with nobody listening
+export function tap() { const an = audioContext.createAnalyser(); an.fftSize = 8192; audioMasterGain.connect(an); return { an, state: audioContext.state } }

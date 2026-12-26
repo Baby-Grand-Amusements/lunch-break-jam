@@ -14,7 +14,7 @@ export function mixdown(song, who, tight = true) {
   return o
 }
 const db = x => (20 * Math.log10(x + 1e-9)).toFixed(1)
-const bands = { full8: ['quill', 'tomas', 'oakes', 'odile', 'cogg', 'anselm', 'brill', 'dot'], four: ['biscuit', 'odile', 'cogg', 'brill'], quietfour: ['pallet', 'penny', 'vesper', 'lull'], everything: ['brill', 'oakes', 'biscuit', 'dot', 'vesper', 'quill', 'cogg', 'anselm', 'odile', 'tomas', 'penny', 'corvina', 'fx_thump', 'rain'] }
+const bands = { full8: ['quill', 'tomas', 'oakes', 'odile', 'cogg', 'anselm', 'brill', 'dot'], four: ['biscuit', 'odile', 'cogg', 'brill'], quietfour: ['pallet', 'penny', 'vesper', 'lull'], everything: ['brill', 'oakes', 'biscuit', 'dot', 'corvina', 'quill', 'cogg', 'anselm', 'odile', 'tomas', 'fx_thump', 'fx_hum', 'train'] }
 let bad = 0
 for (let seed = 1; seed <= 6; seed++) {
   const song = makeSong(seed * 11)
