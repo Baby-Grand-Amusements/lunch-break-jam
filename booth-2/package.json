@@ -6,9 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test test/",
+    "bots": "node tools/bots.mjs"
   },
   "devDependencies": {
     "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@fontsource/alegreya-sans": "^6.0.0",
+    "@fontsource/im-fell-english": "^6.0.0"
   }
 }
