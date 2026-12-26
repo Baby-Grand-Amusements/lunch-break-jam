@@ -193,7 +193,11 @@ function trip(shade, nb, from, k0, spare, bell, goal) {
       if (stay <= spare && stay <= usedA[Q + c]) { usedA[Q + c] = stay; par[Q + c] = c }
       const leave = half ? cost(c, k + 1) : cost(c, n), list = nb[c]
       for (let j = 0; j < list.length; j++) {
-        const d = list[j], v = u + Math.max(leave, half ? cost(d, k + 1) : cost(d, k)) + cost(d, n)
+        const d = list[j]
+        let m = Math.max(leave, half ? cost(d, k + 1) : cost(d, k))
+        // cutting a corner needs shade on both sides of the cut
+        if (!m && d % G !== c % G && ((d / G) | 0) !== ((c / G) | 0)) { const e = ((c / G) | 0) * G + d % G, f = ((d / G) | 0) * G + c % G; m = Math.max(cost(e, k), cost(f, k), cost(e, n), cost(f, n)) }
+        const v = u + m + cost(d, n)
         if (v <= spare && v < usedA[Q + d]) { usedA[Q + d] = v; par[Q + d] = c }
       }
     }
