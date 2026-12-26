@@ -3,29 +3,32 @@ import Phaser from 'phaser';
 import { W, H, N, STALLS } from './data.js';
 import * as S from './sim.js';
 import { C, SW, SH, BASE, canvas } from './art.js';
-import { VW, VH } from './view.js';
-export const BX = 18, BY = 126, TW = 76, TH = 56, BW = W * TW, BH = H * TH;
+import { VW, VH, BLEED, cover } from './view.js';
+export const BX = 18, BY = 134, TW = 76, TH = 55, BW = W * TW, BH = H * TH;
 export const cx = i => BX + (S.X(i) + 0.5) * TW, cy = i => BY + (S.Y(i) + 0.5) * TH;
 const wx = x => BX + (x + 0.5) * TW, wy = y => BY + (y + 0.5) * TH;
 export const tileAt = (px, py) => { const x = Math.floor((px - BX) / TW), y = Math.floor((py - BY) / TH); return x < 0 || y < 0 || x >= W || y >= H ? -1 : S.idx(x, y); };
 const RAMP = [[0, 18, 50, 74], [2, 30, 78, 106], [3.5, 52, 114, 142], [5, 92, 156, 180], [6.5, 142, 194, 211], [8, 190, 223, 233], [10, 236, 246, 249], [12, 255, 255, 255]];
 export function iceRGB(v) { let k = 0; while (k < RAMP.length - 2 && v > RAMP[k + 1][0]) k++; const a = RAMP[k], b = RAMP[k + 1], t = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * t); }
 export const SC = 0.345;
+const WIDE = VW + BLEED * 2;
 const M = 4; // sub-cells per tile: inner ones show the tile, outer ones blend
 
 export class Board {
   constructor(scene) {
     this.sc = scene; const a = scene.add;
     if (!scene.textures.exists('skin')) this.paintStatic();
-    a.image(0, 0, 'bank_top').setOrigin(0).setScale(0.5).setDepth(2); a.image(0, BY + BH - 6, 'bank_bot').setOrigin(0).setScale(0.5).setDepth(700);
+    a.rectangle(-2000, -1500, VW + 4000, 1540, 0x8fa9bf).setOrigin(0).setDepth(0); a.rectangle(-2000, 700, VW + 4000, 1500, 0x4a5468).setOrigin(0).setDepth(699);
+    for (const [k, y, d] of [['bank_top', 0, 2], ['bank_bot', BY + BH - 6, 700], ['drifts', BY - 20, 0.5]]) for (const f of [-1, 0, 1]) a.image(f * WIDE - BLEED, y, k).setOrigin(0).setScale(0.5).setDepth(d).setFlipX(!!f); // mirrored copies for very wide windows
+    a.image(BX - 12, BY - 12, 'edge').setOrigin(0).setScale(0.5).setDepth(3.2);
     if (scene.textures.exists('icemap')) scene.textures.remove('icemap');
     this.map = scene.textures.createCanvas('icemap', W * M, H * M); this.map.setFilter(Phaser.Textures.FilterMode.LINEAR); this.img = this.map.getContext().createImageData(W * M, H * M);
     this.ice = a.image(BX, BY, 'icemap').setOrigin(0).setDisplaySize(BW, BH).setDepth(1);
     this.skin = a.image(BX, BY, 'skin').setOrigin(0).setScale(0.5).setDepth(3).setAlpha(0.75);
     this.gWater = a.graphics().setDepth(4); this.gMark = a.graphics().setDepth(6); this.gBar = a.graphics().setDepth(1150);
     this.cracks = []; this.stairs = []; this.sprites = new Map(); this.guests = new Map(); this.free = []; this.floats = []; this.glows = new Map(); this.ripples = [];
-    this.shade = a.rectangle(0, 0, VW, VH, 0x1b2a55, 0).setOrigin(0).setDepth(900);
-    this.snow = a.particles(0, 0, 'dot', { x: { min: -60, max: 960 }, y: 50, lifespan: 7000, speedY: { min: 45, max: 90 }, speedX: { min: -10, max: 34 }, scale: { min: 0.12, max: 0.34 }, alpha: { start: 0.9, end: 0.5 }, frequency: 60, emitting: false }).setDepth(1100);
+    this.shade = cover(scene, 0x1b2a55, 1, 900).setAlpha(0);
+    this.snow = a.particles(0, 0, 'dot', { x: { min: -BLEED, max: VW + BLEED }, y: -10, lifespan: 9000, speedY: { min: 45, max: 90 }, speedX: { min: -10, max: 34 }, scale: { min: 0.12, max: 0.34 }, alpha: { start: 0.9, end: 0.5 }, frequency: 60, quantity: 2, emitting: false }).setDepth(1100);
     this.shards = a.particles(0, 0, 'shard', { lifespan: 700, speed: { min: 60, max: 210 }, angle: { min: 200, max: 340 }, gravityY: 480, rotate: { min: 0, max: 360 }, scale: { start: 0.7, end: 0.3 }, emitting: false }).setDepth(1090);
     this.drops = a.particles(0, 0, 'drop', { lifespan: 600, speed: { min: 50, max: 190 }, angle: { min: 230, max: 310 }, gravityY: 520, scale: { start: 0.8, end: 0.2 }, emitting: false }).setDepth(1091);
     this.embers = a.particles(0, 0, 'dot', { lifespan: 1100, speedY: { min: -50, max: -22 }, speedX: { min: -9, max: 9 }, scale: { start: 0.26, end: 0 }, tint: [0xffb14a, 0xff7a3a], emitting: false }).setDepth(1080);
@@ -39,16 +42,27 @@ export class Board {
       x.strokeStyle = 'rgba(27,60,90,.20)'; x.lineWidth = 1; for (let i = 1; i < W; i++) { x.beginPath(); x.moveTo(i * TW, 0); x.lineTo(i * TW, BH); x.stroke(); } for (let j = 1; j < H; j++) { x.beginPath(); x.moveTo(0, j * TH); x.lineTo(BW, j * TH); x.stroke(); }
     });
     const house = (p, x, base, w, h, c, roof) => { p.rect(x, base - h, w, h, c, 1.4); p.poly([[x - 3, base - h], [x + w / 2, base - h - w * 0.55], [x + w + 3, base - h]], roof, 1.4); p.poly([[x - 1, base - h - 2], [x + w / 2, base - h - w * 0.55], [x + w + 1, base - h - 2], [x + w * 0.7, base - h - 5], [x + w / 2, base - h - w * 0.2], [x + w * 0.3, base - h - 5]], C.white, 0.8); for (let a = 5; a < w - 6; a += 9) for (let b = 7; b < h - 5; b += 12) p.rect(x + a, base - h + b, 4.5, 6, rnd() < 0.6 ? C.gold : C.ink, 0.8); };
-    canvas(sc, 'bank_top', VW, BY + 4, (p, x) => {
-      const g = x.createLinearGradient(0, 40, 0, BY); g.addColorStop(0, '#8fa9bf'); g.addColorStop(1, '#e8d9c4'); x.fillStyle = g; x.fillRect(0, 0, VW, BY);
-      for (let i = 0, a = -10; a < 960; i++) { const w = 20 + rnd() * 22, h = 16 + rnd() * 20; x.globalAlpha = 0.5; p.rect(a, 108 - h, w, h, '#7c91a8', 0).poly([[a, 108 - h], [a + w / 2, 108 - h - 12], [a + w, 108 - h]], '#7c91a8', 0); x.globalAlpha = 1; a += w; }
-      let a = 8; const cs = ['#b9907a', '#a7715a', '#c9ab84', '#8c6f66', '#b98f63']; while (a < 940) { const w = 30 + rnd() * 24; if (rnd() < 0.8) house(p, a, 113, w, 18 + rnd() * 14, cs[Math.floor(rnd() * 5)], C.red2); a += w + 6 + rnd() * 14; }
-      p.rect(440, 62, 20, 52, '#a99f92', 1.5).poly([[437, 64], [450, 22], [463, 64]], C.blue, 1.5).ell(450, 77, 5.5, 5.5, C.paper, 1.2).line([[450, 77], [450, 73]], 1.1).line([[450, 77], [453, 78]], 1.1);
-      p.rect(-4, 112, 970, 18, '#9a917f', 1.6); for (let i = 0; i < 40; i++) p.line([[i * 25 + 6, 114], [i * 25 + 6, 126]], 0.9, 'rgba(27,35,51,.4)'); p.rect(-4, 108, 970, 6, C.white, 1.3);
+    const L = -5, R = WIDE + 5, X0 = BLEED; // these three run past both edges of the window; X0 is where the table starts
+    canvas(sc, 'bank_top', WIDE, 122, (p, x) => {
+      const g = x.createLinearGradient(0, 0, 0, 104); g.addColorStop(0, '#8fa9bf'); g.addColorStop(1, '#e8d9c4'); x.fillStyle = g; x.fillRect(0, 0, WIDE, 104);
+      for (let a = -10; a < WIDE; ) { const w = 20 + rnd() * 22, h = 18 + rnd() * 22; x.globalAlpha = 0.5; p.rect(a, 98 - h, w, h, '#7c91a8', 0).poly([[a, 98 - h], [a + w / 2, 98 - h - 12], [a + w, 98 - h]], '#7c91a8', 0); x.globalAlpha = 1; a += w; }
+      const cs = ['#b9907a', '#a7715a', '#c9ab84', '#8c6f66', '#b98f63']; for (let a = 8; a < WIDE - 40; ) { const w = 30 + rnd() * 24; if (rnd() < 0.8) house(p, a, 102, w, 20 + rnd() * 16, cs[Math.floor(rnd() * 5)], C.red2); a += w + 6 + rnd() * 14; }
+      for (const k of [X0 + 941, 150]) p.rect(k - 10, 44, 20, 59, '#a99f92', 1.5).poly([[k - 13, 46], [k, 4], [k + 13, 46]], C.blue, 1.5).ell(k, 59, 5.5, 5.5, C.paper, 1.2).line([[k, 59], [k, 55]], 1.1).line([[k, 59], [k + 3, 60]], 1.1);
+      p.rect(L, 100, R - L, 16, '#9a917f', 1.6); for (let i = 0; i < WIDE / 25; i++) p.line([[i * 25 + 6, 102], [i * 25 + 6, 115]], 0.9, 'rgba(27,35,51,.4)'); p.rect(L, 96, R - L, 6, C.white, 1.3);
     });
-    canvas(sc, 'bank_bot', VW, VH - BY - BH + 10, (p, x) => {
-      p.poly([[-5, 9], [970, 6], [970, 260], [-5, 260]], '#6d6a66', 1.8); for (let j = 0; j < 3; j++) for (let i = 0; i < 34; i++) p.rect(i * 30 - (j % 2) * 14, 13 + j * 11, 29, 10, ['#7d7972', '#878279', '#74706a'][Math.floor(rnd() * 3)], 0.8);
-      x.fillStyle = '#3a4256'; x.fillRect(0, 44, VW, 260); p.poly([[-5, 3], [120, 6], [300, 2], [520, 6], [700, 3], [970, 5], [970, 13], [-5, 14]], C.white, 1.4);
+    canvas(sc, 'drifts', WIDE, BH + 40, (p, x) => { // the river past the last stall: deep snow, nobody's pitch
+      x.fillStyle = '#c3d3de'; x.fillRect(0, 0, WIDE, BH + 40); x.fillStyle = '#eef4f7'; x.fillRect(0, 0, WIDE, 20);
+      for (let i = 0; i < 120; i++) { const a = rnd() * WIDE, b = 24 + rnd() * BH, l = 40 + rnd() * 130; x.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.4})`; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + l * 0.4, b - 8 - rnd() * 9, a + l, b); x.quadraticCurveTo(a + l * 0.5, b + 3, a, b); x.fill(); x.strokeStyle = 'rgba(90,120,145,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + l * 0.5, b + 3, a + l, b); x.stroke(); }
+      for (const [k, y, c] of [[X0 + 1120, BH - 14, C.red2], [130, 210, C.wood], [WIDE - 170, 150, C.blue]]) { p.poly([[k - 60, y - 16], [k + 66, y - 18], [k + 48, y + 8], [k - 46, y + 8]], c, 1.8).rect(k - 34, y - 32, 36, 15, C.paper2, 1.6).line([[k + 24, y - 17], [k + 24, y - 84]], 2.6).line([[k + 24, y - 80], [k + 62, y - 20]], 1).line([[k + 24, y - 80], [k - 56, y - 18]], 1); p.poly([[k - 74, y + 10], [k - 50, y + 1], [k + 10, y + 5], [k + 54, y + 1], [k + 80, y + 10]], C.white, 0); }
+    });
+    canvas(sc, 'edge', BW + 24, BH + 24, (p, x) => { // snow swept up round the fair, and stakes at the open ends
+      x.fillStyle = '#eef4f7'; const n = 60; for (const [ax, ay, bx, by] of [[9, 9, BW + 15, 9], [BW + 15, 9, BW + 15, BH + 15], [BW + 15, BH + 15, 9, BH + 15], [9, BH + 15, 9, 9]]) for (let k = 0; k <= n; k++) { x.beginPath(); x.ellipse(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, 4 + rnd() * 5, 3 + rnd() * 2.6, 0, 0, 7); x.fill(); }
+      for (const e of [6, BW + 18]) { const st = []; for (let k = 0; k <= 7; k++) st.push(14 + k * (BH - 8) / 7); for (let k = 1; k < st.length; k++) p.curve(`M${e} ${st[k - 1] - 9} Q${e + 3} ${st[k] - 30} ${e} ${st[k] - 9}`, null, 1.3, C.wood2); for (const y of st) p.line([[e, y + 4], [e, y - 14]], 3, C.wood2).poly([[e, y - 14], [e + (e < 9 ? 6 : 5), y - 11], [e, y - 8]], C.red, 0.8); }
+    });
+    canvas(sc, 'bank_bot', WIDE, VH - BY - BH + 10, (p, x) => {
+      p.rect(L, 8, R - L, 50, '#6d6a66', 1.8); for (let j = 0; j < 3; j++) for (let i = 0; i < WIDE / 30 + 1; i++) p.rect(i * 30 - (j % 2) * 14, 13 + j * 11, 29, 10, ['#7d7972', '#878279', '#74706a'][Math.floor(rnd() * 3)], 0.8);
+      x.fillStyle = '#4a5468'; x.fillRect(0, 46, WIDE, 260); for (let j = 0; j < 16; j++) for (let i = 0; i < WIDE / 22 + 1; i++) { x.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '16,24,42'},${0.03 + rnd() * 0.06})`; x.beginPath(); x.ellipse(i * 22 + (j % 2) * 11, 54 + j * 11, 10, 4.6, 0, 0, 7); x.fill(); }
+      const e = []; for (let k = 0; k <= 24; k++) e.push([L + (R - L) * k / 24, 3 + rnd() * 4]); p.poly([...e, [R, 13], [L, 14]], C.white, 1.4);
     });
     canvas(sc, 'stair0', 60, 40, p => { for (let i = 0; i < 4; i++) p.rect(8 + i * 1.5, 4 + i * 8, 44 - i * 3, 8, i % 2 ? '#c9c0ae' : '#ddd5c4', 1.2); });
     canvas(sc, 'stair1', 60, 40, p => { for (let i = 0; i < 4; i++) p.rect(12 - i * 2, 4 + i * 8, 36 + i * 4, 8, i % 2 ? '#c9c0ae' : '#ddd5c4', 1.2); });
@@ -66,7 +80,7 @@ export class Board {
   }
   bind(s) { // attach to a game state
     this.s = s; for (const q of this.stairs) q.destroy(); this.stairs = [];
-    for (const [x, side] of s.stairs) this.stairs.push(this.sc.add.image(wx(x), side ? BY + BH + 13 : BY - 12, 'stair' + side).setScale(0.5).setDepth(side ? 705 : 3.5));
+    for (const [x, side] of s.stairs) this.stairs.push(this.sc.add.image(wx(x), side ? BY + BH + 13 : BY - 17, 'stair' + side).setScale(0.5).setDepth(side ? 705 : 3.5));
     for (let i = 0; i < N; i++) if (s.pier[i]) this.stairs.push(this.sc.add.image(cx(i), cy(i), 'pier').setScale(0.46).setDepth(3.6));
     for (const [k, v] of this.sprites) { v.destroy(); this.sprites.delete(k); } this.clearGuests(); this.refresh();
   }

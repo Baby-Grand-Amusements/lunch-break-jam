@@ -19,5 +19,5 @@ class Boot extends Phaser.Scene {
 }
 window.frostfair = new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: VW * view.scale, height: VH * view.scale, backgroundColor: '#1b2333',
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, render: { antialias: true, roundPixels: false }, scene: [Boot, Title, Fair],
+  scale: { mode: Phaser.Scale.EXPAND, autoCenter: Phaser.Scale.CENTER_BOTH }, render: { antialias: true, roundPixels: false }, scene: [Boot, Title, Fair],
 });
