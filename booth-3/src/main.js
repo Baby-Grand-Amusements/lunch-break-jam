@@ -16,11 +16,11 @@ app.profile = readSaveData(SAVE, { nights: 0, hush: 0, chorus: 0, secrets: [], u
 app.muted = !!app.profile.muted
 const saveProfile = () => writeSaveData(SAVE, app.profile)
 const strip = q => ({ ...q, sources: undefined, best: undefined, lodgers: q.lodgers.map(({ hears, worst, ...l }) => l) })
-const saveRun = () => writeSaveData(RUN, { s: s && !s.over && app.screen == 'night' ? strip(s) : null })
+const saveRun = () => { if (app.screen == 'night' && s) writeSaveData(RUN, { s: s.over ? null : strip(s) }) }   // the title screen's house is only for show
 const loadRun = () => { const r = readSaveData(RUN, { s: null }); return r.s && r.s.v == 1 && !r.s.over ? r.s : null }
 
-function open(seed) { // a new night in a new or known house
-  s = S.newNight(seed, app.profile.unlocked); enter(); app.paused = true
+function open(seed, unl = app.profile.unlocked) { // a new night in a new or known house
+  s = S.newNight(seed, [...unl]); enter(); app.paused = true
 }
 function enter() {
   View.clearWeather(); View.newHouse(s); S.refresh(s); Au.newSong(s.seed); for (const l of s.lodgers) Au.prepare(l.id); s.door?.ids.forEach(Au.prepare); s.fixtures.forEach(f => Au.prepare('fx_' + f.type)); s.events.forEach(e => Au.prepare(e.id))
@@ -36,7 +36,7 @@ function act(id) { // every button and key ends up here
   if (k == 'sound') { app.muted = !app.muted; Au.setMuted(app.muted); app.profile.muted = app.muted; saveProfile(); return }
   if (k == 'new') { app.profile.seeds = app.profile.seeds || 0; open(freshSeed()); saveProfile(); return Au.play('bell', .5) }
   if (k == 'continue') { const r = loadRun(); if (r) { s = r; enter(); app.paused = true } return }
-  if (k == 'restart') { open(s.seed); return Au.play('bell', .5) }
+  if (k == 'restart') { open(s.seed, s.unl); return Au.play('bell', .5) }
   if (k == 'help' || k == 'book') { app.back = app.modal; app.modal = k; return Au.play('pick') }
   if (k == 'menu') { app.modal = 'menu'; app.wasPaused = app.paused; app.paused = true; return Au.play('pick') }
   if (k == 'close') { app.modal = app.back && app.modal != app.back ? app.back : null; app.back = null; return Au.play('drop') }
