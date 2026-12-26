@@ -2,7 +2,7 @@
 // the live forecast and for the real year-end, so the forecast never lies.
 export const ROWS = 8, COLS = 11, YEARS = 12
 const T = globalThis.TUNE || {}
-export const NEED_COMMONS = T.commons ?? 12, NEED_CITIZENS = T.citizens ?? 26, GREED = T.greed ?? 1, ALARM = T.alarm ?? 3
+export const NEED_COMMONS = T.commons ?? 14, NEED_CITIZENS = T.citizens ?? 26, GREED = T.greed ?? 1, ALARM = T.alarm ?? 2
 export const CALM = 5, MAX = 10
 export const SIDES = ['W', 'E']
 
@@ -178,7 +178,7 @@ export function resolve(s0) {
   for (const side of SIDES) {
     const other = side === 'W' ? 'E' : 'W', k = s.rulers[side], it = s.intent[side]
     const want = s.want[side] + (it.kind === 'parade' ? 3 : 0), diff = show[side] - want
-    let d = diff >= 0 ? 1 : -Math.min(3, Math.ceil(-diff / 3))
+    let d = diff >= 0 ? 1 : -Math.min(T.cap ?? 9, Math.ceil(-diff / (T.per ?? 6)))
     if (k === 'pim') d *= 2
     add(side, d, diff >= 0 ? 'has the land it wants' : `${-diff} short of what it wants`)
     if (k === 'bram' && show[other] > show[side]) add(side, -1, 'the other map looks bigger')
@@ -231,7 +231,7 @@ export function resolve(s0) {
     }
   }
   if (has(s, 'agent')) for (const side of SIDES) { const mine = looks.filter(l => l.side === side); if (mine.length && mine.every(l => !l.seen.length)) add(side, 1, 'a glowing survey report') }
-  const smoke = Math.floor(citizens(s0, st) / (T.smoke ?? 10))
+  const smoke = Math.floor(citizens(s0, st) / (T.smoke ?? 5))
   const susp = seen + gossip + smoke || -1
   s.suspicion = Math.max(0, Math.min(MAX, s.suspicion + susp))
 
@@ -258,8 +258,8 @@ export function resolve(s0) {
   // Disaster beats triumph: a country that's found out on its last night isn't one.
   if (s.mood.W === 0 || s.mood.E === 0) s.ending = 'war'
   else if (s.suspicion >= MAX) s.ending = 'found'
-  else if (out.citizens >= NEED_CITIZENS) s.ending = 'crease'
-  else if (out.commons >= NEED_COMMONS) s.ending = 'open'
+  else if (out.citizens >= s.need.citizens) s.ending = 'crease'
+  else if (out.commons >= s.need.commons) s.ending = 'open'
   else if (freeCity(s, st2, out)) s.ending = 'free'
   else if (s.year >= YEARS) s.ending = 'pension'
   out.next = s
@@ -277,7 +277,7 @@ export function endYear(s0) {
   s.w0 = s.w.slice(); s.e0 = s.e.slice()
   if (s.ending) return out
   s.year++
-  s.ink = BASE_INK - (has(s, 'blotter') ? 1 : 0) + out.inkBonus + out.saved
+  s.ink = s.baseInk - (has(s, 'blotter') ? 1 : 0) + out.inkBonus + out.saved
   for (const side of SIDES) if (!(s.rulers[side] === 'halvard' && s0.year % 2 === 0)) s.surveyor[side] = nextRow(s.surveyor[side])
   planIntents(s)
   if ([3, 6, 9].includes(s.year)) s.offer = shuffle(s, Object.keys(TOOLS).filter(t => !has(s, t))).slice(0, 3)
@@ -288,6 +288,13 @@ export function takeTool(s, t) {
   if (t === 'blotter') s.ink -= 1
 }
 export const BASE_INK = T.ink ?? 6
+export const LEVELS = [
+  { name: 'Clerk', text: 'A forgiving first posting.', commons: 11, citizens: 22, ink: 6, mood: 6 },
+  { name: 'Surveyor', text: 'Both goals are further off.', commons: 14, citizens: 26, ink: 6, mood: 6 },
+  { name: 'Cartographer', text: 'As Surveyor, with 5 ink a year.', commons: 14, citizens: 26, ink: 5, mood: 6 },
+  { name: 'Royal Cartographer', text: 'As Cartographer. Both crowns start sour, at mood 5.', commons: 14, citizens: 26, ink: 5, mood: 5 },
+]
+const rules = l => ({ commons: NEED_COMMONS, citizens: NEED_CITIZENS, ink: BASE_INK, mood: 6, ...(l === undefined ? {} : LEVELS[l]) })
 
 function planIntents(s) {
   const st = statuses(s)
@@ -314,8 +321,9 @@ function planIntents(s) {
   }
 }
 
-export function newGame(seed) {
-  const s = { v: 1, seed, rng: seed | 0, year: 1, ink: BASE_INK, mood: { W: 6, E: 6 }, want: { W: 0, E: 0 }, suspicion: 0, tools: [], intent: {}, log: [], ending: null, offer: null, waxUsed: false }
+export function newGame(seed, level) {
+  const L = rules(level)
+  const s = { v: 1, seed, level: level ?? 1, need: { commons: L.commons, citizens: L.citizens }, baseInk: L.ink, rng: seed | 0, year: 1, ink: L.ink, mood: { W: L.mood, E: L.mood }, want: { W: 0, E: 0 }, suspicion: 0, tools: [], intent: {}, log: [], ending: null, offer: null, waxUsed: false }
   const rl = shuffle(s, Object.keys(RULERS)); s.rulers = { W: rl[0], E: rl[1] }
   s.hex = Array.from({ length: ROWS * COLS }, () => ({ land: 'plain', heat: 0, houses: 0, common: false, graves: false }))
   const cells = shuffle(s, s.hex.map((_, i) => i))
