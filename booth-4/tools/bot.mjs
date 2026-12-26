@@ -18,7 +18,7 @@ function score(st, plan, day) {
     return soft(grown(st, day)) * (+process.env.W || 140) + m.dark * (left < 2 ? 2 : .5) + (m.fullDark ? 20 : 0) - need * 4 + base * 1.2 - gloom * left * .8 - loseL * left * .5 - loseP * 4 - lon * 1.5
   }
   const uniq = new Set(a.walkers.flatMap(w => w.friends)).size
-  return (Math.min(RULE.seats, st.town.pale.length) + Math.min(RULE.seats, st.town.larks.length)) * 2.5 + uniq * 2 + friends * .25 + m.guests * (left < 3 ? 4 : 1.2) + base - loseL * 4 - loseP * 4 - dim * 2 - lon * 1.5
+  return (Math.min(RULE.seats, st.town.pale.length) + Math.min(RULE.seats, st.town.larks.length)) * 2.5 + uniq * 2 + friends * .25 + m.pairs.length * (left < 3 ? 8 : 4) + base - loseL * 4 - loseP * 4 - dim * 2 - lon * 1.5
 }
 // how much of the dial's midsummer is covered, counted point by point so half-finished walls still score
 const PTS = [.1, .5, .9].flatMap(a => [.1, .5, .9].map(b => [MID + a, MID + b])), KS = Array.from({ length: 48 }, (_, i) => sunAt(LAST, (i + .5) / 48))
@@ -70,7 +70,7 @@ export function playRun(seed, plan, town, verbose) {
     }
     trail.push('+' + lifts)
     const r = today(st)
-    if (verbose) console.log(`  d${st.day} ${event(st)} placed ${trail.splice(0)} | coins ${st.coins}+${income(r)} larks ${st.town.larks.length} pale ${st.town.pale.length} dark ${r.dark.toFixed(1)} mid ${midsummer(st).dark.toFixed(1)} guests ${midsummer(st).guests} calls ${r.walkers.map(w => w.calls.length)}`)
+    if (verbose) console.log(`  d${st.day} ${event(st)} placed ${trail.splice(0)} | coins ${st.coins}+${income(r)} larks ${st.town.larks.length} pale ${st.town.pale.length} dark ${r.dark.toFixed(1)} mid ${midsummer(st).dark.toFixed(1)} pairs ${midsummer(st).pairs.length} came ${midsummer(st).came} calls ${r.walkers.map(w => w.calls.length)}`)
     const news = endDay(st, r)
     if (verbose && news.length) console.log('    ', news.join(' '))
   }
@@ -80,5 +80,5 @@ if (process.argv[1].endsWith('bot.mjs')) for (let s = +first; s < +first + +runs
   const t = town || TOWN_ORDER[s % 4]
   const r = playRun(s, plan, t, process.env.V)
   if (process.env.MOVES) { (await import('fs')).writeFileSync(process.env.MOVES, JSON.stringify({ seed: s, town: t, kind: r.kind, first: !!process.env.FIRST, moves: r.moves })) }
-  console.log(plan, s, t, r.kind, 'guests', r.guests, 'dark', r.dark.toFixed(1), 'pale', r.pale, 'larks', r.larks, 'coins', r.coins, 'placed', r.placed)
+  console.log(plan, s, t, r.kind, 'pairs', r.pairs.length, 'dark', r.dark.toFixed(1), 'pale', r.pale, 'larks', r.larks, 'coins', r.coins, 'placed', r.placed)
 }

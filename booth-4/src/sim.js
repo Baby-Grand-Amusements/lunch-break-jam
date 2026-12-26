@@ -7,7 +7,7 @@ export const START = 6, HOURS = 12, TPH = T / HOURS, LAST = 8, MID = 4
 export const hourOf = k => START + k / TPH
 export const tickOf = h => Math.round((h - START) * TPH)
 const RAD = Math.PI / 180, R = 0.165
-export const RULE = { larkSun: 5, gardenSun: 8, moonSun: 3, dialGloom: 6, seats: 7, nightPale: 4, beam: 4, sheet: 2, smoke: 3, parasol: 12, dwell: 15, maxCalls: 1 }
+export const RULE = { larkSun: 5, gardenSun: 8, moonSun: 3, dialGloom: 6, seats: 7, nightPale: 4, beam: 4, sheet: 2, smoke: 3, parasol: 12, dwell: 15, maxCalls: 1, callers: 2 }
 
 // Midsummer is day 8: the sun is highest and shadows are shortest.
 export function sunAt(day, t) {
@@ -233,6 +233,7 @@ export function simulate(town, day, ev = 'clear', supper = day === LAST) {
   const square = []
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (inSquare((x / S) | 0, (y / S) | 0)) square.push(y * G + x)
 
+  const visits = new Map() // a kitchen only holds two callers a day; tea, theatre and parasols have room for all
   for (const p of town.pale) {
     const friends = new Set(p.friends), legs = [], calls = []
     let parasol = p.parasol, spare = parasol ? RULE.parasol : 0, here = p.home, k = 0, table = false
@@ -247,7 +248,7 @@ export function simulate(town, day, ev = 'clear', supper = day === LAST) {
     } else {
       const seen = new Set([here])
       while (calls.length < RULE.maxCalls) {
-        const targets = town.b.filter(b => !seen.has(b.id)).map(b => {
+        const targets = town.b.filter(b => !seen.has(b.id) && !(PIECES[b.type].lark && (visits.get(b.id) || 0) >= RULE.callers)).map(b => {
           const pc = PIECES[b.type], l = larkOf(town, b.id)
           let want = 0
           if (l) want = friends.has(l.id) ? 1 : 3
@@ -271,7 +272,7 @@ export function simulate(town, day, ev = 'clear', supper = day === LAST) {
         const r = find(3) || find(1)
         if (!r) break
         legs.push({ from: here, to: r.b.id, pts: r.t.pts })
-        spare -= r.t.used
+        spare -= r.t.used; visits.set(r.b.id, (visits.get(r.b.id) || 0) + 1)
         const ka = r.t.pts[r.t.pts.length - 1][0], made = [], l = larkOf(town, r.b.id)
         for (const q of r.b.type === 'teahouse' ? teaLarks(town, r.b) : l ? [l] : []) if (!friends.has(q.id)) { friends.add(q.id); made.push(q.id) }
         if (made.length && newFriend) add(ka, newFriend * made.length, r.b.id, 'friend')
@@ -312,9 +313,12 @@ export function simulate(town, day, ev = 'clear', supper = day === LAST) {
     }
   }
   const fullDark = light.dial.every(v => v)
-  const seatedPale = walkers.filter(w => w.table), brought = new Set()
-  for (const w of seatedPale) for (const f of w.friends) if (town.larks.some(l => l.id === f)) brought.add(f)
-  return { day, ev, light, walkers, larks, coins, leaving, dark, fullDark, seated: { pale: seatedPale.map(w => w.id), larks: [...brought] }, guests: Math.min(RULE.seats, seatedPale.length) + Math.min(RULE.seats, brought.size) }
+  // supper is for pairs: a Pale who made it, and a different Lark family for each to bring
+  const here = new Set(town.larks.map(l => l.id)), came = walkers.filter(w => w.table), host = new Map()
+  const seat = (w, tried) => { for (const f of w.friends) if (here.has(f) && !tried.has(f)) { tried.add(f); if (!host.has(f) || seat(host.get(f), tried)) { host.set(f, w); return true } } return false }
+  for (const w of came) seat(w, new Set())
+  const pairs = [...host].map(([l, w]) => [w.id, l])
+  return { day, ev, light, walkers, larks, coins, leaving, dark, fullDark, pairs, came: came.length }
 }
 // Which ticks of midsummer is the dial fully dark, from buildings alone? Cheap enough to try every tile.
 export function dialCover(bs, day = LAST) {
