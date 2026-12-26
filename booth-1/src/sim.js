@@ -1,7 +1,7 @@
 // The rules of the river. Pure logic, no engine: the game, the forecast and the test bots all run this file.
 import { W, H, N, DAYS, STALLS, POOL, GRAND, TOWER_W, WEATHER, NEWS, FAVOURS, WINTERS } from './data.js';
 
-export const DT = 0.1, DAY_LEN = 22, MAX_ICE = 12, RUN_LEN = 4, PATCH_ICE = 2;
+export const DT = 0.1, DAY_LEN = 22, MAX_ICE = 12, FROST_MAX = 10, RUN_LEN = 4, PATCH_ICE = 2;
 export const idx = (x, y) => y * W + x, X = i => i % W, Y = i => (i / W) | 0;
 
 export const N4 = [], N8 = [];
@@ -91,7 +91,7 @@ function deal(s, first) {
 export function cost(s, type) { const c = STALLS[type].cost; return s.news[s.day] === 'rival' ? Math.ceil(c / 2) : c; }
 export function stallWeight(s, q) {
   if (q.type === 'bandstand') return 3 + Math.floor(s.gold / 25);
-  if (q.type === 'tower') return q.level * TOWER_W * (near4(s, q.i, 'carver') ? 0.5 : 1);
+  if (q.type === 'tower') return (q.level * TOWER_W + (q.rime || 0)) * (near4(s, q.i, 'carver') ? 0.6 : 1);
   return STALLS[q.type].w;
 }
 export const edge = (s, i) => N4[i].some(j => s.water[j]);
@@ -217,7 +217,7 @@ export function rope(s, run, i) { // shut one tile for the rest of the day
 }
 
 // Old Winter can be bribed: ice for cold. He needs a palace to sit in, and he keeps guests indoors tomorrow.
-export const OFFERING = 4;
+export const OFFERING = 4, RIME = 0.35;
 export function canOffer(s) { return s.offered ? 'He has had his gift today' : !palace(s).grand ? 'He needs a palace tower to sit in' : s.day >= DAYS ? 'Too late: the thaw is here' : s.blocks < OFFERING ? `He wants ${OFFERING} ice blocks` : ''; }
 export function offering(s) { if (canOffer(s)) return false; s.blocks -= OFFERING; s.offered = 1; return true; }
 
@@ -378,7 +378,7 @@ export function step(s, run, dt, ev) {
     if (!g.gone && !s.water[g.tile]) {
       const q = g.st === 'at' ? s.stalls[g.stall] : null;
       if (!(q && q.type === 'rink')) load[g.tile] += g.w;
-      if (!strawed(s, g.tile)) s.ice[g.tile] -= 0.009 * dt * (g.w > 1 ? 1.5 : 1);
+      if (!strawed(s, g.tile)) s.ice[g.tile] -= 0.014 * dt * (g.w > 1 ? 1.5 : 1);
     }
   }
   if (run.guests.length > 60 || (run.t * 10 | 0) % 10 === 0) run.guests = run.guests.filter(g => !g.gone);
@@ -419,7 +419,7 @@ export function endDay(s) { // evening work, the freeze, and the next morning. R
     if (q.type === 'carver' && !fires(s, q.i)) { s.blocks++; rep.blocks++; }
   }
   if (w.melt) for (const q of Object.values(s.stalls)) if (q.type === 'tower' && !s.favours.includes('rime') && !strawed(s, q.i) && !near4(s, q.i, 'carver')) {
-    q.level--; rep.melted.push(q.i); if (!q.level) { s.at[q.i] = 0; delete s.stalls[q.id]; }
+    q.level--; q.rime = -RIME; rep.melted.push(q.i); if (!q.level) { s.at[q.i] = 0; delete s.stalls[q.id]; }
   }
   for (const q of Object.values(s.stalls)) if (q.type === 'straw' && fires(s, q.i) >= 2) {
     rep.burnt.push(q.i); s.at[q.i] = 0; delete s.stalls[q.id]; for (const j of [q.i, ...N4[q.i]]) if (!s.water[j]) s.ice[j] = Math.max(0.5, s.ice[j] - 2);
@@ -434,9 +434,11 @@ export function endDay(s) { // evening work, the freeze, and the next morning. R
   const add = Math.max(0, w.night + WINTERS[s.winter].night) + (s.favours.includes('frost') ? 1 : 0) + (s.offered ? 1 : 0); rep.night = add;
   for (let i = 0; i < N; i++) {
     s.strain[i] = 0; if (s.water[i]) continue;
-    s.ice[i] = Math.min(MAX_ICE, s.ice[i] + add * (s.deep[i] ? 0.6 : 1) * (edge(s, i) ? 0.6 : 1) + (stallAt(s, i)?.type === 'elephant' ? 2 : 0));
-    if (add >= 0.7 && s.crack[i]) s.crack[i]--;
+    s.ice[i] = Math.max(s.ice[i], Math.min(FROST_MAX, s.ice[i] + add * (s.deep[i] ? 0.6 : 1) * (edge(s, i) ? 0.6 : 1))); // frost alone stops at 10; packing goes further
+    if (stallAt(s, i)?.type === 'elephant') s.ice[i] = Math.min(MAX_ICE, s.ice[i] + 2);
+    if (add >= 0.6 && s.crack[i]) s.crack[i]--;
   }
+  for (const q of Object.values(s.stalls)) if (q.type === 'tower') q.rime = (q.rime || 0) + RIME; // hoar frost builds up on anything that stands still
   s.fright = Math.max(0, s.fright - 1);
   s.chill = s.offered || 0; s.offered = 0; s.day++; s.phase = 'morning'; s.laid = {}; s.hires = 0;
   s.hands = 3 + (s.news[s.day] === 'quarry' ? 2 : 0); s.freeSledge = s.favours.includes('sledge');
