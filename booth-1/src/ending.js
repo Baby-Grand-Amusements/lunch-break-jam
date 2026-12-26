@@ -24,7 +24,7 @@ export class Ending {
   }
   do_thaw() { const t = this.breakAll(); this.sc.time.delayedCall(t - 500, () => this.sc.snd.play('lose')); return t; }
   do_winter() {
-    const { s, b, sc } = this, p = S.palace(s), o = p.tiles[0]; sc.snd.play('frost'); const v = sc.add.image(BX + BW * 0.79, BY + 330, 'oldwinter').setOrigin(0.5, 1).setScale(0.8).setDepth(1.9).setAlpha(0.97); sc.tweens.add({ targets: v, y: BY + 190, duration: 3000, ease: 'Sine.out' }); sc.tweens.add({ targets: v, scaleY: 0.812, duration: 1900, yoyo: true, repeat: -1, delay: 3000, ease: 'Sine.inOut' }); b.snow.frequency = 12; b.snow.start();
+    const { s, b, sc } = this, p = S.palace(s), o = p.tiles[0]; sc.snd.play('frost'); const v = sc.add.image(BX + BW * 0.79, BY + 330, 'oldwinter').setOrigin(0.5, 1).setScale(0.4, 0.42).setDepth(50).setAlpha(0.97); sc.tweens.add({ targets: v, y: BY + 206, duration: 3000, ease: 'Sine.out' }); sc.tweens.add({ targets: v, scaleY: 0.427, duration: 1900, yoyo: true, repeat: -1, delay: 3000, ease: 'Sine.inOut' }); b.snow.frequency = 12; b.snow.start();
     const d = i => Math.hypot(S.X(i) - S.X(o), S.Y(i) - S.Y(o)); for (let i = 0; i < N; i++) sc.time.delayedCall(400 + d(i) * 170, () => { if (s.water[i] && !s.at[i]) { s.water[i] = 0; b.shards.explode(4, cx(i), cy(i)); } if (!s.water[i]) { s.ice[i] = 9 + Math.random() * 2; s.crack[i] = 0; } b.refresh(); });
     for (let k = 1; k < 4; k++) sc.time.delayedCall(k * 650, () => sc.snd.play('frost')); sc.time.delayedCall(2300, () => sc.snd.play('win')); return 5200;
   }

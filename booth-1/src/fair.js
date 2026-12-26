@@ -149,7 +149,7 @@ export class Fair extends Phaser.Scene {
   // ---------- hints: one line at a time, only on early runs, only when they matter ----------
   did(k) { if (!save.hints[k]) { save.hints[k] = 1; store(); } }
   hintLine() {
-    const s = this.s, h = save.hints; if (this.mode === 'day') { if (this.paused) return 'Paused. You can still saw, pack ice, rope off and sledge.'; if (this.groaning && (h.groan || 0) < 3) return 'Groaning! Too much weight. Rope it off, pack ice on it, or let it go.'; return ''; }
+    const s = this.s, h = save.hints; if (this.mode === 'day') { if (this.groaning && (h.groan || 0) < 3) return (this.paused ? 'Paused: the red tile is groaning.' : 'Groaning!') + ' Rope it off, pack ice on it, or sledge gold off the bandstand.'; if (this.paused) return 'Paused. You can still saw, pack ice, rope off and sledge.'; return ''; }
     if (this.mode !== 'morning') return '';
     if (this.tool?.startsWith('card')) return !h.place ? 'White ice is thick. Dark ice is thin. The number is how much weight each tile holds.' : '';
     if (this.tool) return this.tool === 'move' ? (this.moveFrom == null ? 'Which stall?' : 'Move it where?') : '';
@@ -217,7 +217,7 @@ export class Fair extends Phaser.Scene {
       if (o === 'hire') return this.note('Hire a hand', 'One more pair of hands for today. Each one costs 4 more than the last.');
       if (o === 'winter') return this.note('A gift for Old Winter', `Give him ${S.OFFERING} ice blocks. Every tile grows 1 inch more tonight, and the cold keeps a quarter of tomorrow’s guests at home. He needs a palace tower to sit in.`);
     }
-    if (i < 0) return this.idle();
+    if (i < 0 || this.mode === 'end') return this.idle();
     const pv = this.preview(), q = pv?.ok ? pv.s : s, st = S.stallAt(q, i), f = pv?.f || this.base(), h = S.holds(q, i);
     if (q.water[i]) { this.note(st ? 'Plank Bridge' : 'Open Water', st ? STALLS.bridge.text : 'Cracks that reach it stop here. Ice beside it holds 1 less, and freezes slower. A Fishing Hut would love it.'); if (st) this.pC.setPosition(972, this.pB.y + this.pB.height + 10).setText(`Tolls so far: ${st.earned}`); return; }
     const word = h >= 9 ? 'Solid Ice' : h >= 6.5 ? 'Good Ice' : h >= 4.5 ? 'Thin Ice' : 'Rotten Ice'; this.note(st ? (st.type === 'tower' ? `Tower, ${st.level} ${st.level > 1 ? 'courses' : 'course'}` : STALLS[st.type].name) : word, st ? STALLS[st.type].text : '');
@@ -232,7 +232,7 @@ export class Fair extends Phaser.Scene {
   }
   facts(t, y) { const d = STALLS[t], L = [`Weighs ${d.w}${d.cap ? `, plus up to ${d.cap} guests at half each` : ''}.`]; if (d.price) L.push(`Guests pay ${d.price}.`); if (d.heat) L.push(`Fire: melts ${d.heat} in a day here, ${d.heat / 2} beside it.`); this.pC.setPosition(972, y).setText(L.join('\n')); }
   idle() {
-    const s = this.s; if (this.mode === 'day') return this.note('The Fair Is Open', `Taken today: ${this.run_.taken}\n\nWatch the bars under your stalls. A bar past its mark means the ice is groaning. Three cracks and it goes.`);
+    const s = this.s; if (this.mode === 'end') return this.note('Day ' + s.over.day, RIVERS[s.river].name + ', in ' + WINTERS[s.winter].name.toLowerCase() + '.'); if (this.mode === 'day') return this.note('The Fair Is Open', `Taken today: ${this.run_.taken}\n\nWatch the bars under your stalls. A bar past its mark means the ice is groaning. Three cracks and it goes.`);
     const f = this.base(); if (!f) return; const nw = s.news[s.day], sk = f.sink.filter(v => v > 0.3).length, cr = f.crack.filter(v => v > 0.3).length;
     const fav = s.favours.length ? '\n\nFavours: ' + s.favours.map(k => FAVOURS[k].name).join(', ') + '.' : '';
     this.note(nw ? NEWS[nw].name : 'Today', (nw ? NEWS[nw].text + '\n\n' : '') + (this.fog() ? '' : `${f.gold < 1 ? 'Nobody will pay a penny. Can the guests reach your stalls from the steps?' : `Likely takings: about ${Math.round(f.gold)} gold.`}\n${sk ? `${sk} ${sk > 1 ? 'tiles' : 'tile'} will probably break.` : cr ? 'Some ice will crack.' : 'The ice should hold.'}${f.lost > 0.3 ? '\nThe bandstand is going to sink!' : ''}`) + fav);
@@ -250,7 +250,7 @@ export class Fair extends Phaser.Scene {
     const T = this.tb, set = (k, on, l, sb) => { T[k].enable(on).sel(this.tool === k); if (l) T[k].lab.setText(l); if (sb) T[k].sub.setText(sb); };
     set('saw', s.hands > 0); set('patch', s.blocks > 0); set('lay', s.blocks > 0); set('move', !day && s.hands > 0); set('sell', !day); set('rope', day && s.hands > 0);
     set('sledge', !S.canSledge(s), `Sledge ${Math.min(s.gold, S.sledgeLoad(s)) || ''}`, s.freeSledge ? 'free today' : '1 hand'); set('hire', s.gold >= S.hireCost(s), 'Hire a hand', `${S.hireCost(s)} gold`); set('winter', !S.canOffer(s), s.offered ? 'Gift given' : 'Winter’s gift', `${S.OFFERING} blocks`);
-    this.bReroll.show(!day && this.mode === 'morning').enable(s.gold >= 2); this.bGo.on = !day; day ? this.bGo.bg.setTint(0x9fb4cc) : this.bGo.bg.clearTint(); this.bGo.lab.setText(day ? 'Open till dusk' : s.day === DAYS ? 'The last day' : 'Open the fair'); this.bGo.sub.setText(day ? (this.paused ? 'Paused. Space to carry on' : 'Space to pause') : 'Space'); if (!day) this.gDay.clear();
+    this.bReroll.show(!day && this.mode === 'morning').enable(s.gold >= 2); this.bGo.on = !day; day ? this.bGo.bg.setTint(0xcfcfcf) : this.bGo.bg.clearTint(); this.bGo.lab.setText(day ? 'Open till dusk' : this.mode === 'end' ? 'Fair closed' : s.day === DAYS ? 'The last day' : 'Open the fair'); this.bGo.sub.setText(day ? (this.paused ? 'Paused. Space to carry on' : 'Space to pause') : this.mode === 'end' ? '' : 'Space'); if (!day) this.gDay.clear();
     if (!day || cards) this.drawCards(); this.setHint(); this.overlay(); this.panelText();
   }
   setHint() { const h = this.modal ? '' : this.hintLine(); if (h === this.lastHint) return; this.lastHint = h; this.tHint.setText(h); this.rib.setVisible(!!h); if (h) { const w = this.tHint.width + 40; this.rib.setDisplaySize(w, 38).setX(478 - w / 2); } }
@@ -277,7 +277,7 @@ export class Fair extends Phaser.Scene {
     dt = Math.min(dt, 120); const s = this.s, r = this.run_; this.dayLight += ((this.mode === 'day' ? Math.min(1, r.t / r.len) : this.mode === 'dusk' ? 1 : this.mode === 'end' ? 0.8 : 0.08) - this.dayLight) * Math.min(1, dt * 0.004); this.board.tick(dt, this.dayLight);
     if (this.mode !== 'day') return;
     if (!this.paused && !this.modal) {
-      this.acc += dt / 1000 * this.speed; const ev = []; while (this.acc >= S.DT && !s.over) { this.acc -= S.DT; S.step(s, r, S.DT, ev); } if (ev.length) this.handle(ev);
+      this.acc += dt / 1000 * this.speed; const ev = []; while (this.acc >= S.DT && !s.over) { this.acc -= S.DT; S.step(s, r, S.DT, ev); } if (ev.length) this.handle(ev); if (s.over) { this.board.refresh(); return this.finish(); }
       this.tick_ = (this.tick_ || 0) + dt; if (this.dirty || this.tick_ > 220) { this.tick_ = 0; this.board.refresh(); this.dirty = false; this.tGold.setText(s.gold); this.tGuests.setText(r.guests.filter(g => !g.gone).length); if (this.hover >= 0 && !this.over) this.panelText(); else if (!this.over && !this.tool) this.idle(); this.refreshLight(); }
       if (s.over) return this.finish(); if (S.dayDone(r)) return this.dusk();
     }
@@ -296,7 +296,7 @@ export class Fair extends Phaser.Scene {
       if (s.water[i]) continue; const h = S.holds(s, i), l = r.load[i], bad = l > h; if (s.at[i]) this.board.gauge(i, l, h, bad ? RED : l > h - 1 ? AMB : GRN);
       if (bad || s.strain[i] > 0.15) { const x = cx(i), y = cy(i), v = Math.min(1, s.strain[i]); g.fillStyle(RED, 0.12 + 0.25 * pulse * (bad ? 1 : 0.3)).fillRect(x - TW / 2 + 2, y - TH / 2 + 2, TW - 4, TH - 4); g.lineStyle(5, INK, 0.85).beginPath().arc(x + 24, y - 14, 8, 0, Math.PI * 2).strokePath(); g.lineStyle(3.4, s.crack[i] >= 2 ? RED : AMB).beginPath().arc(x + 24, y - 14, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v).strokePath(); const sp = this.board.sprites.get(s.at[i]); if (sp && bad) sp.x = cx(i) + Math.sin(this.time.now * 0.05) * 1.3; if (bad && s.at[i]) { any = true; this.snd.play('groan'); } }
     }
-    if (any && !this.groaning) { save.hints.groan = (save.hints.groan || 0) + 1; store(); if (save.hints.groan === 1) { this.togglePause(); } } if (any !== this.groaning) { this.groaning = any; this.setHint(); }
+    if (any && !this.groaning) { this.groaning = true; save.hints.groan = (save.hints.groan || 0) + 1; store(); if (save.hints.groan === 1) this.togglePause(); else this.setHint(); } if (any !== this.groaning) { this.groaning = any; this.setHint(); }
     const i = this.hover; if (i >= 0) g.lineStyle(2.5, INK, 0.9).strokeRect(cx(i) - TW / 2 + 1, cy(i) - TH / 2 + 1, TW - 2, TH - 2);
   }
   dusk() {
@@ -321,5 +321,5 @@ export class Fair extends Phaser.Scene {
     m.add(txt(this, m.x + 26, m.y + 62, 'A tile holds as many stone as it is inches thick. Cracks and open water beside it take 1 off.\nToo much weight and it cracks. Three cracks and it breaks.\nA break sends a crack along the weakest ice beside it, up to 4 tiles, until it meets open water.\nCold nights thicken ice, up to 10, and close cracks. Only packed ice goes to 12. Fires, crowds and warm days thin it.\nStalls react to the four tiles beside them. Fishing Huts and the Soothsayer look at all eight.\nGold in the bandstand weighs 1 for every 25.\n\nThe fair saves itself every morning. Close the tab whenever you like.', 16, { wrap: 546, depth: D, gap: 3 }));
     m.add(button(this, m.x + 24, m.y + 356, 178, 48, { label: 'Back to the ice', fill: '#e9b44c', center: true, size: 17, depth: D, click: back })); m.add(button(this, m.x + 208, m.y + 356, 178, 48, { label: 'Start again', center: true, size: 17, depth: D, click: () => { save.run = null; save.runs++; store(); this.scene.restart({ cont: false }); } })); m.add(button(this, m.x + 392, m.y + 356, 178, 48, { label: 'Title page', center: true, size: 17, depth: D, click: () => this.scene.start('title') }));
   }
-  finish() { if (this.mode === 'end') return; this.closeModal(); this.mode = 'end'; this.tool = null; this.board.gBar.clear(); this.overlay(); this.gPath.clear(); this.setHint(); this.persist(); new Ending(this).play(); }
+  finish() { if (this.mode === 'end') return; this.closeModal(); this.mode = 'end'; this.tool = null; this.board.gBar.clear(); this.overlay(); this.gPath.clear(); this.refresh(); this.persist(); new Ending(this).play(); }
 }
