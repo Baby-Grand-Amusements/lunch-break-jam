@@ -157,6 +157,7 @@ export function weatherIcon(p, k, x, y, s = 1) {
 export const COATS = [C.red, C.blue, C.green, C.gold, C.plum, '#7a4b3a', '#39465e', '#b3677b'];
 
 export function makeArt(scene) {
+  canvas(scene, 'crate', 100, 70, p => { p.shadow(38, 7, 50, 60); p.poly([[16, 26], [84, 26], [78, 14], [24, 14]], C.wood2, 1.8); p.rect(14, 26, 72, 34, C.wood, 1.8); for (const y of [37, 48]) p.line([[14, y], [86, y]], 1.4); for (const x of [20, 80]) p.line([[x, 27], [x, 59]], 3.4, C.wood2); for (let i = 0; i < 9; i++) p.line([[24 + i * 6, 24], [28 + i * 6 + (i % 3) * 2, 13 - (i % 2) * 4]], 1.5, C.gold2); });
   seed = 7;
   for (const k in DRAW) canvas(scene, 's_' + k, SW, SH, p => DRAW[k](p));
   for (let n = 1; n <= 5; n++) canvas(scene, 's_tower' + n, SW, SH, p => tower(p, n));

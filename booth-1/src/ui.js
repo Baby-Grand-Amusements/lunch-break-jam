@@ -14,9 +14,10 @@ export function button(sc, x, y, w, h, o) {
   const lab = txt(sc, o.center ? x + (w - 4) / 2 + (o.icon ? 12 : 0) : tx, y + (h - 3) / 2 - (o.sub ? 7 : 0), o.label || '', o.size || 15, { font: o.font, style: o.font ? '' : '700', color: o.color, ox: o.center ? 0.5 : 0, oy: 0.5, depth: depth + 1 }); parts.push(lab);
   const sub = o.sub ? txt(sc, o.center ? x + (w - 4) / 2 + (o.icon ? 12 : 0) : tx, y + h / 2 + 8, o.sub, 12.5, { color: o.color, ox: o.center ? 0.5 : 0, oy: 0.5, depth: depth + 1 }) : null; if (sub) parts.push(sub);
   if (o.key) parts.push(txt(sc, x + w - 11, y + 5, o.key, 10.5, { color: o.color || '#8a7752', ox: 1, depth: depth + 1 }));
+  const paint = () => { if (!b.on) bg.setTint(0xb4b0a6); else if (b.lit) bg.setTint(0xffd889); else bg.clearTint(); };
   const b = { bg, lab, sub, icon, parts, on: true, x, y, w, h,
-    enable(v) { b.on = v; parts.forEach(p => p.setAlpha(v ? 1 : 0.45)); return b; },
-    sel(v) { if (v) bg.setTint(0xffd889); else bg.clearTint(); return b; },
+    enable(v) { b.on = v; parts.forEach(p => p !== bg && p.setAlpha(v ? 1 : 0.5)); paint(); return b; },
+    sel(v) { b.lit = v; paint(); return b; },
     show(v) { parts.forEach(p => p.setVisible(v)); return b; }, kill() { parts.forEach(p => p.destroy()); } };
   bg.setInteractive({ useHandCursor: true }).on('pointerover', () => { if (b.on) bg.y = y - 1; o.over?.(); }).on('pointerout', () => { bg.y = y; o.out?.(); })
     .on('pointerdown', (p, a, c, e) => { e.stopPropagation(); if (p.rightButtonDown()) return; o.click?.(b); });

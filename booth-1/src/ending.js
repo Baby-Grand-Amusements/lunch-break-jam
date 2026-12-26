@@ -4,7 +4,6 @@ import * as S from './sim.js';
 import { txt, panel, button, F } from './ui.js';
 import { BX, BY, TW, TH, BW, BH, cx, cy, iceRGB } from './board.js';
 import { save, store } from './save.js';
-import { VW, VH } from './view.js';
 import { C } from './art.js';
 
 export class Ending {

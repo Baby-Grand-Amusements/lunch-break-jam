@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { W, H, N, DAYS, STALLS, WEATHER, NEWS, FAVOURS, WINTERS, RIVERS } from './data.js';
+import { W, H, N, DAYS, STALLS, WEATHER, NEWS, FAVOURS, WINTERS, RIVERS, DEMANDS, DEMAND_DAYS, GRAND } from './data.js';
 import * as S from './sim.js';
 import { C, hex } from './art.js';
 import { txt, panel, button, bar, F } from './ui.js';
-import { setup, VW, VH } from './view.js';
+import { setup, cover } from './view.js';
 import { save, store } from './save.js';
 import { Board, SC, BX, BY, BW, BH, TW, TH, cx, cy, tileAt } from './board.js';
 import { Ending } from './ending.js';
@@ -29,13 +29,12 @@ export class Fair extends Phaser.Scene {
     else { const seed = (Math.random() * 1e9) | 0, rv = save.runs <= 1 ? 'reach' : Phaser.Math.RND.pick(Object.keys(RIVERS)); this.s = S.newGame(seed, rv, save.winter); }
     this.mode = 'morning'; this.tool = null; this.rev = 0; this.hover = -1; this.speed = 1; this.paused = false; this.acc = 0; this.modal = null; this.run_ = null; this.fc = null; this.hint = null; this.dayLight = 0; this.midX = 0;
     this.board.bind(this.s); this.buildUI(); this.bindInput(); this.persist(); this.morning(true);
-    this.cameras.main.fadeIn(350, 27, 35, 51); if (this.s.favourOffer) this.favourModal();
+    this.cameras.main.fadeIn(350, 27, 35, 51); this.ask();
   }
   persist() { save.run = this.s.over ? null : structuredClone(this.s); store(); }
 
   // ---------- layout ----------
   buildUI() {
-    this.add.rectangle(944, 0, VW - 944, VH, INK).setOrigin(0).setDepth(1500); this.add.rectangle(0, 560, VW, 160, INK).setOrigin(0).setDepth(1500);
     // top slip: day, resources, weather
     panel(this, 10, 6, 924, 52, { depth: 1990, plain: true });
     this.tDay = txt(this, 24, 10, '', 23, { font: F.head, depth: 2000 }); this.gTop = this.add.graphics().setDepth(2000);
@@ -44,17 +43,17 @@ export class Fair extends Phaser.Scene {
     this.wi = [this.add.image(520, 31, 'w_clear').setScale(0.55).setDepth(2000), this.add.image(738, 31, 'w_clear').setScale(0.55).setDepth(2000)];
     this.tw = [txt(this, 542, 12, '', 15, { style: '700', depth: 2000 }), txt(this, 760, 12, '', 15, { style: '700', depth: 2000 })]; this.tw2 = [txt(this, 542, 31, '', 13, { depth: 2000 }), txt(this, 760, 31, '', 13, { depth: 2000 })];
     // the two bills
-    panel(this, 954, 60, 316, 168, { depth: 1990 }); txt(this, 1110, 68, 'Two Ways to Win', 21, { font: F.head, ox: 0.5, depth: 2000 });
+    panel(this, 954, 60, 316, 178, { depth: 1990 }); txt(this, 1110, 68, 'Two Ways to Win', 21, { font: F.head, ox: 0.5, depth: 2000 });
     this.add.image(980, 122, 'i_gold').setScale(0.6).setDepth(2000); this.add.image(980, 184, 'i_winter').setScale(0.6).setDepth(2000); this.gGoal = this.add.graphics().setDepth(2000);
     this.tG1 = txt(this, 1004, 98, '', 16, { style: '700', depth: 2000 }); this.tG1b = txt(this, 1004, 134, '', 13, { depth: 2000, color: '#5a5140' });
-    this.tG2 = txt(this, 1004, 158, '', 16, { style: '700', depth: 2000 }); this.tG2b = txt(this, 1004, 194, '', 13, { depth: 2000, color: '#5a5140' });
+    this.tG2 = txt(this, 1004, 158, '', 16, { style: '700', depth: 2000 }); this.tG2b = txt(this, 1004, 195, '', 13, { depth: 2000, color: '#5a5140' });
     // reading panel
-    panel(this, 954, 234, 316, 326, { depth: 1990 }); this.pT = txt(this, 972, 246, '', 23, { font: F.head, depth: 2000 }); this.pB = txt(this, 972, 278, '', 16, { wrap: 280, depth: 2000, gap: 1 }); this.gP = this.add.graphics().setDepth(2000); this.pC = txt(this, 972, 0, '', 15, { wrap: 280, depth: 2000, gap: 1 });
+    panel(this, 954, 242, 316, 318, { depth: 1990 }); this.pT = txt(this, 972, 253, '', 23, { font: F.head, depth: 2000 }); this.pB = txt(this, 972, 284, '', 16, { wrap: 280, depth: 2000, gap: 1 }); this.gP = this.add.graphics().setDepth(2000); this.pC = txt(this, 972, 0, '', 15, { wrap: 280, depth: 2000, gap: 1 });
     // system buttons
     this.bSpeed = button(this, 1070, 8, 48, 44, { icon: 'i_speed', click: () => this.toggleSpeed(), over: () => this.note('Speed', 'Run the day at double speed. Key: F') });
     this.bPause = button(this, 1122, 8, 48, 44, { icon: 'i_pause', click: () => this.togglePause(), over: () => this.note('Pause', 'Stop the clock. You can still saw, pack ice and rope off while it is stopped. Key: Space') });
     this.bMute = button(this, 1174, 8, 48, 44, { icon: save.mute ? 'i_mute' : 'i_sound', click: () => this.toggleMute() }); button(this, 1224, 8, 46, 44, { icon: 'i_menu', click: () => this.menu() });
-    this.tRiver = txt(this, 956, 30, RIVERS[this.s.river].name, 17, { font: F.head, color: '#cdd6e0', oy: 0.5, wrap: 100, gap: -4, depth: 2000 });
+    this.tRiver = txt(this, 956, 30, RIVERS[this.s.river].name, 17, { font: F.head, oy: 0.5, wrap: 100, gap: -4, depth: 2000 }).setStroke('#e6eef3', 4);
     // tools
     this.tb = {};
     TOOLS.forEach(([k, key, label, sub, help], i) => { this.tb[k] = button(this, 474 + (i % 3) * 157, 566 + ((i / 3) | 0) * 50, 153, 47, { icon: ICONS[k], label, sub, key, click: () => this.pick(k), over: () => { this.over = k; this.panelText(); }, out: () => { this.over = null; this.panelText(); } }); });
@@ -74,7 +73,7 @@ export class Fair extends Phaser.Scene {
   drawCards() {
     this.cards.forEach(c => c.forEach(o => o.kill ? o.kill() : o.destroy())); this.cards = []; const s = this.s;
     s.offer.forEach((t, k) => {
-      const x = 10 + k * 153, y = 566; if (!t) { this.cards.push([panel(this, x, y, 150, 147, { depth: 1990, plain: true, fill: '#cbbd9c' }).setAlpha(0.35)]); return; }
+      const x = 10 + k * 153, y = 566; if (!t) { this.cards.push([panel(this, x, y, 150, 147, { depth: 1990, plain: true, fill: '#d8cba9' }), this.add.image(x + 73, y + 62, 'crate').setScale(0.5).setDepth(2001), txt(this, x + 73, y + 98, 'Sold', 21, { font: F.head, ox: 0.5, depth: 2001, color: '#6b5f47' }), txt(this, x + 73, y + 122, s.day < DAYS ? 'New stock at dawn' : 'Sold out for good', 13, { ox: 0.5, depth: 2001, color: '#6b5f47' })]); return; }
       const d = STALLS[t], c = S.cost(s, t), poor = s.gold < c, a = [];
       const b = button(this, x, y, 150, 147, { label: '', key: String(k + 1), click: () => this.pick('card' + k), over: () => { this.over = 'card' + k; this.panelText(); }, out: () => { this.over = null; this.panelText(); } }); b.sel(this.tool === 'card' + k); a.push(b);
       a.push(this.add.image(x + 73, y + 90, 's_' + t).setOrigin(0.5, 0.9).setScale(0.36).setDepth(2002)); a.push(txt(this, x + 73, y + 90, d.name, 15.5, { style: '700', ox: 0.5, depth: 2002 }));
@@ -153,13 +152,13 @@ export class Fair extends Phaser.Scene {
     if (this.mode !== 'morning') return '';
     if (this.tool?.startsWith('card')) return !h.place ? 'White ice is thick. Dark ice is thin. The number is how much weight each tile holds.' : '';
     if (this.tool) return this.tool === 'move' ? (this.moveFrom == null ? 'Which stall?' : 'Move it where?') : '';
-    if (!h.place) return 'Pick a stall below, then a spot on the ice.';
-    if (!h.open) return 'Crosses and triangles show what today’s crowd will probably break. Ready? Open the fair.';
-    if (s.day >= 2 && !h.sledge) return 'Gold weighs down the bandstand, and only counts once a sledge takes it ashore.';
-    if (s.day >= 2 && !h.saw) return 'Saw a hole for ice blocks. Blocks thicken ice, or build a palace.';
-    if (s.day >= 3 && !h.lay && s.blocks) return 'Raise a tower and Old Winter may take an interest.';
-    if (s.day === 8 && !h.late) { return 'Three days left. The nights are too soft to mend much now.'; }
-    if (s.day === 10) return 'The last day. At dusk, the river takes everything.';
+    if (s.day < 3 && !h.place) return 'Pick a stall below, then a spot on the ice.';
+    if (s.day < 3 && !h.open) return 'Crosses and triangles show what today’s crowd will probably break. Ready? Open the fair.';
+    if (s.day >= 2 && s.day < 6 && !h.sledge) return 'Gold weighs down the bandstand, and only counts once a sledge takes it ashore.';
+    if (s.day >= 2 && s.day < 6 && !h.saw) return 'Saw a hole for ice blocks. Blocks thicken ice, or build a palace.';
+    if (s.day >= 3 && s.day < 7 && !h.lay && s.blocks) return 'Raise a tower and Old Winter may take an interest.';
+    if (s.day === 8) return 'Word is out that the ice is going. Guests pay more every day from now on.';
+    if (s.day === 10) return 'The last day. Guests pay triple, and at dusk the river takes everything.';
     return '';
   }
   // ---------- reading the ice ----------
@@ -201,13 +200,13 @@ export class Fair extends Phaser.Scene {
       if (type === 'brazier' && O.price && T !== 'bridge') say(j, '+1 gold'); else if (T === 'brazier' && D.price && type !== 'bridge') say(j, '+1 gold');
       else if (type === 'fiddler' && O.price && O.cap) say(j, '+3 guests'); else if (T === 'fiddler' && D.price && D.cap) say(j, '+3 guests');
       else if (type === 'rink' && T === 'rink') say(j, '+1 each'); else if ((type === 'oven' && T === 'hut') || (type === 'hut' && T === 'oven')) say(j, '+2 gold');
-      else if ((type === 'carver' && T === 'tower') || (type === 'straw' && T === 'tower')) say(j, 'no melting'); else if ((type === 'carver' && O.fire) || (T === 'carver' && D.fire)) say(j, 'no carving', false);
+      else if ((type === 'carver' && T === 'tower') || (type === 'straw' && T === 'tower')) say(j, 'shelters'); else if ((type === 'carver' && O.fire) || (T === 'carver' && D.fire)) say(j, 'no carving', false);
       else if ((type === 'straw' && O.fire) || (T === 'straw' && D.fire)) { const b = type === 'straw' ? i : j; S.fires(s, b) >= 2 ? say(j, 'will burn', false) : say(j, 'shields ice'); } }
     if (D.heat) { this.tag(i, `-${D.heat} in`, bad, 24); for (const j of S.N4[i]) if (!s.water[j] && !s.at[j]) this.tag(j, S.strawed(s, j) ? 'shielded' : `-${D.heat / 2} in`, S.strawed(s, j) ? C.green : bad); }
     if (type === 'hut') { const n = S.N8[i].filter(j => s.water[j]).length; this.tag(i, n ? `+${n * 3} a day` : 'no water near', n ? C.green : bad, -32); }
     if (type === 'seer') { let c = s.crack[i]; for (const j of S.N8[i]) c += s.crack[j]; if (c) this.tag(i, `+${Math.min(10, c * 2)} gold`, C.green, -32); }
   }
-  note(t, b) { this.pT.setText(t); this.pB.setText(b).setY(278); this.pC.setText(''); this.gP.clear(); }
+  note(t, b) { this.pT.setText(t); this.pB.setText(b).setY(284); this.pC.setText(''); this.gP.clear(); }
   panelText() {
     const s = this.s, o = this.over || this.tool, i = this.hover; this.gP.clear(); this.pC.setText('');
     if (this.over || (i < 0 && this.tool)) {
@@ -221,21 +220,22 @@ export class Fair extends Phaser.Scene {
     const pv = this.preview(), q = pv?.ok ? pv.s : s, st = S.stallAt(q, i), f = pv?.f || this.base(), h = S.holds(q, i);
     if (q.water[i]) { this.note(st ? 'Plank Bridge' : 'Open Water', st ? STALLS.bridge.text : 'Cracks that reach it stop here. Ice beside it holds 1 less, and freezes slower. A Fishing Hut would love it.'); if (st) this.pC.setPosition(972, this.pB.y + this.pB.height + 10).setText(`Tolls so far: ${st.earned}`); return; }
     const word = h >= 9 ? 'Solid Ice' : h >= 6.5 ? 'Good Ice' : h >= 4.5 ? 'Thin Ice' : 'Rotten Ice'; this.note(st ? (st.type === 'tower' ? `Tower, ${st.level} ${st.level > 1 ? 'courses' : 'course'}` : STALLS[st.type].name) : word, st ? STALLS[st.type].text : '');
-    let y = st ? this.pB.y + this.pB.height + 10 : 280; const g = this.gP, day = this.mode === 'day', load = day ? this.run_.load[i] : this.fog() ? S.standing(q, i) : f?.peak[i] ?? 0, m = Math.max(12, h, load), over = load > h;
+    let y = st ? this.pB.y + this.pB.height + 10 : 286; const g = this.gP, day = this.mode === 'day', load = day ? this.run_.load[i] : this.fog() ? S.standing(q, i) : f?.peak[i] ?? 0, m = Math.max(12, h, load), over = load > h;
     g.fillStyle(0xcdbb96).fillRect(972, y + 24, 280, 14); g.fillStyle(over ? RED : load > h - 1 ? AMB : GRN).fillRect(972, y + 24, 280 * load / m, 14); g.lineStyle(1.5, INK).strokeRect(972, y + 24, 280, 14); g.fillStyle(INK).fillRect(971 + 280 * h / m, y + 18, 3, 26);
     this.pC.setPosition(972, y); const L = [`${day ? 'Carries' : this.fog() ? 'Stall weighs' : 'Will carry up to'} ${one(load)}, holds ${one(h)}`, '', ''];
     const why = []; if (s.crack[i]) why.push(`${s.crack[i]} of 3 cracks`); if (S.edge(q, i)) why.push('beside water'); if (s.pier[i]) why.push('stone footing +3'); if (s.deep[i]) why.push('fast channel'); if (S.strawed(q, i)) why.push('under straw');
     L.push(`${one(q.ice[i])} inches thick${why.length ? ': ' + why.join(', ') : ''}.`); if (!day && f && !this.fog()) { const d = q.ice[i] - f.ice[i]; if (f.sink[i] > 0.3) L.push('Will probably break today.'); else if (d > 0.15) L.push(`Loses about ${one(d)} in by dusk.`); }
     const { path, swallowed } = S.crackPath(q, i); if (!st || over) L.push(swallowed >= 0 && !path.length ? 'If it breaks, the open water swallows the crack.' : path.length ? `If it breaks, a crack runs ${path.length} ${path.length > 1 ? 'tiles' : 'tile'}${swallowed >= 0 ? ' and dies in the water' : ''}.` : '');
-    if (st && st.type === 'tower') { const c = S.N4[i].some(j => S.stallAt(q, j)?.type === 'carver'); L.push(`Weighs ${one(S.stallWeight(q, st))}${st.rime > 0 ? `, of which rime ${one(st.rime)}` : ''}.`); L.push(`Worth ${[0, 1, 3, 6, 10, 15][st.level]} grandeur.` + (S.strawed(q, i) || c || s.favours.includes('rime') ? ' Safe from warm days.' : ' Warm days melt its top course.')); } else if (st && STALLS[st.type].price) L.push(`Earned ${st.earned} so far. A guest pays ${S.price(q, st, null)}${st.type === 'press' ? ' or more' : ''}.`);
+    if (st && st.type === 'tower') { L.push(`Weighs ${one(S.stallWeight(q, st))}${st.rime > 0 ? `, of which rime ${one(st.rime)}` : ''}.`); const sh = S.sheltered(q, i); L.push(`Worth ${GRAND[st.level]} grandeur, or ${GRAND[Math.max(0, st.level - (sh ? 1 : 2))]} once the Thaw has bitten.`, sh ? 'Sheltered from warm days.' : 'Not sheltered. Straw or an Ice Carver beside it would save a course.'); } else if (st && STALLS[st.type].price) L.push(`Earned ${st.earned} so far. A guest pays ${S.price(q, st, null)}${st.type === 'press' ? ' or more' : ''}.`);
     if (S.shut(s, st || { type: '' })) L.push('Shut: the ice is cracked or too thin.'); this.pC.setText(L.filter((l, k) => k < 3 || l).join('\n'));
   }
-  facts(t, y) { const d = STALLS[t], L = [`Weighs ${d.w}${d.cap ? `, plus up to ${d.cap} guests at half each` : ''}.`]; if (d.price) L.push(`Guests pay ${d.price}.`); if (d.heat) L.push(`Fire: melts ${d.heat} in a day here, ${d.heat / 2} beside it.`); this.pC.setPosition(972, y).setText(L.join('\n')); }
+  facts(t, y) { const d = STALLS[t], L = [`Weighs ${d.w}${d.cap ? `, plus up to ${d.cap} guests at half each` : ''}.`]; if (d.price) L.push(`Guests pay ${Math.round(d.price * S.rush(this.s))}.`); if (d.heat) L.push(`Fire: melts ${d.heat} in a day here, ${d.heat / 2} beside it.`); this.pC.setPosition(972, y).setText(L.join('\n')); }
   idle() {
     const s = this.s; if (this.mode === 'end') return this.note('Day ' + s.over.day, RIVERS[s.river].name + ', in ' + WINTERS[s.winter].name.toLowerCase() + '.'); if (this.mode === 'day') return this.note('The Fair Is Open', `Taken today: ${this.run_.taken}\n\nWatch the bars under your stalls. A bar past its mark means the ice is groaning. Three cracks and it goes.`);
     const f = this.base(); if (!f) return; const nw = s.news[s.day], sk = f.sink.filter(v => v > 0.3).length, cr = f.crack.filter(v => v > 0.3).length;
     const fav = s.favours.length ? '\n\nFavours: ' + s.favours.map(k => FAVOURS[k].name).join(', ') + '.' : '';
-    this.note(nw ? NEWS[nw].name : 'Today', (nw ? NEWS[nw].text + '\n\n' : '') + (this.fog() ? '' : `${f.gold < 1 ? 'Nobody will pay a penny. Can the guests reach your stalls from the steps?' : `Likely takings: about ${Math.round(f.gold)} gold.`}\n${sk ? `${sk} ${sk > 1 ? 'tiles' : 'tile'} will probably break.` : cr ? 'Some ice will crack.' : 'The ice should hold.'}${f.lost > 0.3 ? '\nThe bandstand is going to sink!' : ''}`) + fav);
+    const dem = s.demands.length ? '\n\nOld Winter’s terms: ' + s.demands.map(k => DEMANDS[k].name).join(', ') + '.' : '';
+    this.note(nw ? NEWS[nw].name : 'Today', (nw ? NEWS[nw].text + '\n\n' : '') + (this.fog() ? '' : `${f.gold < 1 ? 'Nobody will pay a penny. Can the guests reach your stalls from the steps?' : `Likely takings: about ${Math.round(f.gold)} gold.`}\n${sk ? `${sk} ${sk > 1 ? 'tiles' : 'tile'} will probably break.` : cr ? 'Some ice will crack.' : 'The ice should hold.'}${f.lost > 0.3 ? '\nThe bandstand is going to sink!' : ''}`) + fav + dem);
   }
   refresh(cards) {
     const s = this.s, day = this.mode === 'day', w = s.weather[s.day - 1], nx = s.weather[s.day];
@@ -245,8 +245,9 @@ export class Fair extends Phaser.Scene {
     const nw = s.news[s.day], nn = s.news[s.day + 1], add = Math.max(0, WEATHER[w].night + WINTERS[s.winter].night) + (s.favours.includes('frost') ? 1 : 0) + (s.offered ? 1 : 0);
     this.wi[0].setTexture('w_' + w); this.tw[0].setText(`Today: ${WEATHER[w].name}`); this.tw2[0].setText(s.day === DAYS ? 'The river goes at dusk' : `${add ? `Tonight: +${one(add)} inches` : 'No freeze tonight'}${nw ? '' : ''}`);
     this.wi[1].setVisible(!!nx); if (nx) this.wi[1].setTexture('w_' + nx); this.tw[1].setText(nx ? `Tomorrow: ${WEATHER[nx].name}` : 'No tomorrow'); this.tw2[1].setText(nn ? NEWS[nn].name : nx ? (WEATHER[nx].melt ? 'Ice will thin' : 'No news') : '');
-    const p = S.palace(s), gg = S.goldGoal(s), wg = S.grandGoal(s), fires = S.fireCount(s), G = this.gGoal.clear(); bar(G, 1004, 118, 246, 13, s.shore / gg, AMB); if (s.gold && s.shore < gg) G.fillStyle(AMB, 0.4).fillRect(1004 + 246 * s.shore / gg, 119, 246 * Math.min(1 - s.shore / gg, s.gold / gg), 11); bar(G, 1004, 178, 246, 13, p.grand / wg, 0x6fb0c8);
-    this.tG1.setText(`Fortune: ${s.shore} of ${gg} ashore`); this.tG1b.setText('Sledge the gold off the ice in time.'); this.tG2.setText(`Winter’s Court: ${p.grand} of ${wg}`); this.tG2b.setText(fires ? `He hates fires: ${fires} lit, so +${fires * S.FIRE_COST} to reach.` : 'A palace still standing at the thaw.');
+    const p = S.palace(s), af = s.over ? p.grand : S.afterThaw(s).grand, gg = S.goldGoal(s), wg = S.grandGoal(s), fires = S.fireCount(s), G = this.gGoal.clear(); bar(G, 1004, 118, 246, 13, s.shore / gg, AMB); if (s.gold && s.shore < gg) G.fillStyle(AMB, 0.4).fillRect(1004 + 246 * s.shore / gg, 119, 246 * Math.min(1 - s.shore / gg, s.gold / gg), 11); bar(G, 1004, 178, 246, 13, af / wg, 0x6fb0c8); if (p.grand > af && af < wg) G.fillStyle(0x6fb0c8, 0.4).fillRect(1004 + 246 * af / wg, 179, 246 * Math.min(1 - af / wg, (p.grand - af) / wg), 11);
+    this.tG1.setText(`Fortune: ${s.shore} of ${gg} ashore`); this.tG1b.setText({ 7: 'From tomorrow, guests pay more each day.', 8: 'Word is out. Guests pay half as much again.', 9: 'Guests pay double today.', 10: 'Guests pay triple today.' }[s.day] || 'Sledge the gold off the ice in time.');
+    const next = DEMAND_DAYS.find(d => d > s.day); this.tG2.setText(`Winter’s Court: ${af} of ${wg}`); this.tG2b.setText(s.over ? (p.grand ? `${p.grand} standing at the end.` : "He never came.") : (p.grand ? `${p.grand} standing. The Thaw would leave ${af}.` : 'What the Thaw leaves of an ice palace.') + '\n' + (fires ? `He hates fires: ${fires} lit, so +${fires * S.FIRE_COST}.` : next ? `He calls on day ${next}, and will want more.` : 'He judges it at dusk on day 10.'));
     const T = this.tb, set = (k, on, l, sb) => { T[k].enable(on).sel(this.tool === k); if (l) T[k].lab.setText(l); if (sb) T[k].sub.setText(sb); };
     set('saw', s.hands > 0); set('patch', s.blocks > 0); set('lay', s.blocks > 0); set('move', !day && s.hands > 0); set('sell', !day); set('rope', day && s.hands > 0);
     set('sledge', !S.canSledge(s), `Sledge ${Math.min(s.gold, S.sledgeLoad(s)) || ''}`, s.freeSledge ? 'free today' : '1 hand'); set('hire', s.gold >= S.hireCost(s), 'Hire a hand', `${S.hireCost(s)} gold`); set('winter', !S.canOffer(s), s.offered ? 'Gift given' : 'Winter’s gift', `${S.OFFERING} blocks`);
@@ -270,6 +271,7 @@ export class Fair extends Phaser.Scene {
       if (e.e === 'gold') { this.board.float(cx(e.i), cy(e.i) - 24, '+' + e.n, e.n >= 10 ? '#ffd75e' : '#fff3cf', e.n >= 10 ? 19 : 15); this.snd.play('coin'); }
       else if (e.e === 'crack') { this.snd.play('crack'); this.board.shards.explode(7, cx(e.i), cy(e.i)); this.cameras.main.shake(110, 0.0016); this.dirty = true; }
       else if (e.e === 'break') { this.snd.play('break'); this.cameras.main.shake(320, 0.006); this.board.sink(e); this.dirty = true; if (e.stall && e.stall !== 'bandstand') this.toast(e.stall === 'tower' ? 'A tower is gone' : `The ${STALLS[e.stall].name} is gone`, cx(e.i), cy(e.i) - 20); }
+      else if (e.e === 'escape') this.narrow(e);
       else if (e.e === 'splash') { this.snd.play('splash'); this.board.drops.explode(9, BX + (e.x + 0.5) * TW, BY + (e.y + 0.5) * TH); }
     }
   }
@@ -303,17 +305,41 @@ export class Fair extends Phaser.Scene {
     const s = this.s, day = s.day, took = this.run_.taken; this.mode = 'dusk'; this.tool = null; this.gDay.clear(); this.board.clearGuests(); this.gOver.clear(); this.board.gBar.clear(); this.snd.mode = 'quiet'; this.snd.play('dusk'); const rep = S.endDay(s); s.stats.best = Math.max(s.stats.best, took); this.board.refresh(); this.overlay();
     if (s.over) return this.finish(); this.persist();
     const L = [`Taken: ${took} gold`]; if (rep.fish) L.push(`Fish landed: ${rep.fish} gold`); if (rep.blocks) L.push(`Carved: ${rep.blocks} ice ${rep.blocks > 1 ? 'blocks' : 'block'}`); if (rep.melted.length) L.push(`${rep.melted.length} ${rep.melted.length > 1 ? 'towers' : 'tower'} lost a course to the warm`); if (rep.burnt.length) L.push('The straw caught fire'); L.push(rep.night ? `The ice grew ${one(rep.night)} inches overnight` : 'No freeze. The ice did not mend'); if (rep.floe) L.push('The bandstand’s ice drifts an inch downstream, and back');
-    const m = this.openModal(400, 150 + L.length * 24, `Dusk, Day ${day}`); L.forEach((l, k) => m.add(txt(this, m.cx, m.y + 58 + k * 24, l, 17, { ox: 0.5, depth: 5002 }))); const done = () => { this.closeModal(); this.favour(); this.morning(); if (this.s.favourOffer) this.favourModal(); };
+    const m = this.openModal(400, 150 + L.length * 24, `Dusk, Day ${day}`); L.forEach((l, k) => m.add(txt(this, m.cx, m.y + 58 + k * 24, l, 17, { ox: 0.5, depth: 5002 }))); const done = () => { this.closeModal(); S.checkFavour(s); S.checkDemand(s); this.morning(); this.ask(); };
     m.add(button(this, m.cx - 100, m.y + m.h - 72, 200, 50, { label: `Day ${s.day}`, fill: '#e9b44c', size: 22, font: F.head, center: true, depth: 5002, click: done })); m.ok = done;
   }
   favour() { if (this.s.favourOffer || !S.checkFavour(this.s)) return; if (this.mode === 'dusk') return; this.persist(); this.favourModal(); }
   favourModal() {
     if (this.modal) return; const s = this.s, o = s.favourOffer; if (!o) return; this.snd.play(o.side === 'town' ? 'bell' : 'frost'); const m = this.openModal(620, 270, o.side === 'town' ? 'The Town Takes Notice' : 'Old Winter Takes Notice');
     m.add(txt(this, m.cx, m.y + 50, 'Choose one. It lasts the whole fair.', 16, { ox: 0.5, depth: 5002 }));
-    o.picks.forEach((k, i) => { const d = FAVOURS[k], x = m.x + 22 + i * 290; m.add(button(this, x, m.y + 84, 284, 150, { label: '', fill: o.side === 'town' ? '#f3d79a' : '#d3e8ef', depth: 5002, click: () => { S.takeFavour(s, k); this.snd.play('win'); this.closeModal(); this.changed(false); if (this.mode === 'morning') this.persist(); } })); m.add(txt(this, x + 140, m.y + 100, d.name, 23, { font: F.head, ox: 0.5, depth: 5004 })); m.add(txt(this, x + 140, m.y + 136, d.text, 16.5, { ox: 0.5, align: 'center', wrap: 240, depth: 5004 })); });
+    o.picks.forEach((k, i) => { const d = FAVOURS[k], x = m.x + 22 + i * 290; m.add(button(this, x, m.y + 84, 284, 150, { label: '', fill: o.side === 'town' ? '#f3d79a' : '#d3e8ef', depth: 5002, click: () => { S.takeFavour(s, k); this.snd.play('win'); this.closeModal(); this.changed(false); if (this.mode === 'morning') this.persist(); this.ask(); } })); m.add(txt(this, x + 140, m.y + 100, d.name, 23, { font: F.head, ox: 0.5, depth: 5004 })); m.add(txt(this, x + 140, m.y + 136, d.text, 16.5, { ox: 0.5, align: 'center', wrap: 240, depth: 5004 })); });
+  }
+  ask() { if (this.s.favourOffer) this.favourModal(); else if (this.s.demandOffer) this.demandModal(); } // whatever is waiting for an answer, one at a time
+  demandModal() {
+    if (this.modal) return; const s = this.s, n = s.demands.length, goal = S.grandGoal(s) + S.STEP; this.snd.play('frost');
+    const m = this.openModal(620, 304, ['Old Winter Moves In', 'Old Winter Is Restless', 'Old Winter’s Last Word'][n]);
+    m.add(txt(this, m.cx, m.y + 52, [`He likes what you have built, so he expects more of it. The goal rises by ${S.STEP}, to ${goal}.`, `He has been measuring the ballroom. The goal rises by ${S.STEP}, to ${goal}.`, `His trunks are packed, or possibly unpacked. The goal rises by ${S.STEP}, to ${goal}.`][n] + '\nHe also wants one of these. You choose which.', 16, { ox: 0.5, align: 'center', depth: 5002, gap: 2 }));
+    s.demandOffer.forEach((k, i) => {
+      const d = DEMANDS[k], x = m.x + 22 + i * 290; m.add(button(this, x, m.y + 112, 284, 160, { label: '', fill: '#d3e8ef', depth: 5002, click: () => {
+        const t = S.takeDemand(s, k); this.closeModal(); this.snd.play(t.length ? 'break' : 'frost'); for (const j of t) { this.board.shards.explode(14, cx(j), cy(j)); if (k === 'moat') this.board.drops.explode(12, cx(j), cy(j)); this.board.float(cx(j), cy(j) - 16, k === 'moat' ? 'open water' : '-1 course', '#dff4fb', 17); }
+        if (t.length) this.cameras.main.shake(180, 0.003); this.changed(); this.ask(); } }));
+      m.add(txt(this, x + 140, m.y + 128, d.name, 23, { font: F.head, ox: 0.5, depth: 5004 })); m.add(txt(this, x + 140, m.y + 164, d.text + (k === 'court' ? ` That makes ${goal + S.COURT}.` : ''), 16.5, { ox: 0.5, align: 'center', wrap: 240, depth: 5004 }));
+    });
+  }
+  narrow(e) { // the one escape: stop the clock, let it be seen, then explain
+    const v = this.board.sprites.get(this.s.at[e.to]); this.paused = true; this.bPause.sel(true).icon.setTexture('i_play');
+    if (v) { const [x, y] = this.board.spot(e.to, 'bandstand'); v.tile = e.to; this.tweens.add({ targets: v, x, duration: 800, ease: 'Quad.inOut' }); this.tweens.add({ targets: v, y: { from: v.y, to: y }, duration: 800, ease: 'Back.in' }); }
+    this.board.float(cx(e.i), cy(e.i) - 12, `-${e.lost} gold`, '#ffb3a3', 22);
+    const show = () => {
+      if (this.modal) return this.time.delayedCall(300, show); if (this.mode !== 'day' && this.mode !== 'morning') return; this.refresh();
+      const m = this.openModal(480, 270, 'That Was Close'), back = () => { this.closeModal(); this.refresh(); };
+      m.add(txt(this, m.cx, m.y + 58, `The ice went. The band picked up its stand and ran, still playing.${e.lost ? ` Half the strongbox went down: ${e.lost} gold.` : ''}`, 18.5, { font: F.it, style: 'italic', align: 'center', ox: 0.5, wrap: 420, depth: 5002 }));
+      m.add(txt(this, m.cx, m.y + 138, 'They will not manage that twice. If it breaks under them again, the fair is over. The clock is stopped.', 16, { align: 'center', ox: 0.5, wrap: 410, depth: 5002 }));
+      m.add(button(this, m.cx - 100, m.y + 200, 200, 48, { label: 'Back to the ice', fill: '#e9b44c', center: true, size: 18, depth: 5002, click: back })); m.ok = m.esc = back;
+    }; this.time.delayedCall(1000, show);
   }
   openModal(w, h, title) {
-    const mid = this.midX || 478, m = { x: mid - w / 2, y: Math.max(20, 320 - h / 2), w, h, cx: mid, items: [], add(o) { m.items.push(o); return o; } }; m.add(this.add.rectangle(0, 0, VW, VH, 0x10182a, 0.5).setOrigin(0).setDepth(5000).setInteractive().on('pointerdown', (p, a, b, e) => e.stopPropagation())); m.add(panel(this, m.x, m.y, w, h, { depth: 5001 })); m.add(txt(this, m.cx, m.y + 16, title, 28, { font: F.head, ox: 0.5, depth: 5002 })); this.modal = m; this.setHint(); return m;
+    const mid = this.midX || 478, m = { x: mid - w / 2, y: Math.max(20, 320 - h / 2), w, h, cx: mid, items: [], add(o) { m.items.push(o); return o; } }; m.add(cover(this, 0x10182a, 0.5, 5000).setInteractive().on('pointerdown', (p, a, b, e) => e.stopPropagation())); m.add(panel(this, m.x, m.y, w, h, { depth: 5001 })); m.add(txt(this, m.cx, m.y + 16, title, 28, { font: F.head, ox: 0.5, depth: 5002 })); this.modal = m; this.setHint(); return m;
   }
   closeModal() { this.modal?.items.forEach(o => o.kill ? o.kill() : o.destroy()); this.modal = null; this.setHint(); }
   menu() {
