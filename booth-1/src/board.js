@@ -109,7 +109,7 @@ export class Board {
       if (!v) { v = this.sc.add.image(x, y, this.key(q)).setOrigin(0.5, BASE / SH).setScale(SC); this.sprites.set(q.id, v); v.q = q; }
       if (v.texture.key !== this.key(q)) v.setTexture(this.key(q));
       v.setAlpha(S.shut(s, q) ? 0.55 : 1);
-      if (q.type === 'tower') { const k = Math.min(1, (q.rime || 0) / 2.5), c = Math.round(255 - k * 70); v.setTint((c << 16) | (Math.round(255 - k * 22) << 8) | 255); }
+      if (q.type === 'tower') { const k = Math.max(0, Math.min(1, (q.rime || 0) / 2.5)), c = Math.round(255 - k * 70); v.setTint((c << 16) | (Math.round(255 - k * 22) << 8) | 255); }
       if (v.tile !== q.i) { v.tile = q.i; v.setPosition(x, y); } v.setDepth(['bridge', 'rink'].includes(q.type) ? 8 : 100 + y); v.type_ = q.type;
       const fire = STALLS[q.type].fire || q.type === 'tower'; let gl = this.glows.get(q.id);
       if (fire && !gl) { gl = this.sc.add.image(x, y - 14, q.type === 'tower' ? 'coldglow' : 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(950).setScale(1.5, 1.1); this.glows.set(q.id, gl); }
