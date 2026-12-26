@@ -1,5 +1,5 @@
 // The rules of the river. Pure logic, no engine: the game, the forecast and the test bots all run this file.
-import { W, H, N, DAYS, STALLS, POOL, GRAND, TOWER_W, WEATHER, NEWS, FAVOURS, WINTERS } from './data.js';
+import { W, H, N, DAYS, STALLS, POOL, GRAND, TOWER_W, WEATHER, NEWS, FAVOURS, WINTERS, DEMANDS, DEMAND_DAYS, RUSH } from './data.js';
 
 export const DT = 0.1, DAY_LEN = 22, MAX_ICE = 12, FROST_MAX = 10, RUN_LEN = 4, PATCH_ICE = 2;
 export const idx = (x, y) => y * W + x, X = i => i % W, Y = i => (i / W) | 0;
@@ -33,7 +33,7 @@ export function newGame(seed, river = 'reach', winter = 0) {
     ice: Array(N).fill(0), crack: Array(N).fill(0), strain: Array(N).fill(0), water: Array(N).fill(0),
     deep: Array(N).fill(0), pier: Array(N).fill(0), at: Array(N).fill(0),
     stalls: {}, nextId: 1, offer: [], weather: [], news: {}, favours: [], favourOffer: null, favourTaken: { town: 0, winter: 0 },
-    stairs: [], over: null, loose: false, laid: {}, stats: { sunk: 0, guests: 0, best: 0, sawn: 0 },
+    stairs: [], over: null, loose: false, laid: {}, demands: [], demandOffer: null, escaped: winter > 0, stats: { sunk: 0, guests: 0, best: 0, sawn: 0 },
   };
   let cy = 3 + (rand(s) < 0.5 ? 0 : -0.6), drift = 0;
   const pierX = [2, 5, 8, 11].map(p => p - (rand(s) < 0.5 ? 1 : 0));
@@ -137,7 +137,15 @@ export function palace(s) { // best touching group of towers
 }
 export const goldGoal = s => WINTERS[s.winter].gold;
 export const FIRE_COST = 4;
-export const grandGoal = s => WINTERS[s.winter].grand + FIRE_COST * fireCount(s);
+export const COURT = 6, STEP = 4; // each visit he expects a grander palace, whatever else he asks
+
+export const grandGoal = s => WINTERS[s.winter].grand + FIRE_COST * fireCount(s) + s.demands.length * STEP + (s.demands.includes('court') ? COURT : 0);
+export const rush = s => RUSH[s.day] || 1;
+export const sheltered = (s, i) => s.favours.includes('rime') || strawed(s, i) || near4(s, i, 'carver') > 0;
+export function duskMelt(s, q) { const w = WEATHER[s.weather[s.day - 1]]; if (!w.melt) return 0; const c = sheltered(s, q.i) ? 0 : 1; return Math.min(q.level, s.day === DAYS ? c + 1 : c); }
+// what the palace would be worth once the Thaw has had its bite: the number Old Winter judges
+export function afterThaw(s) { if (s.day === DAYS) return palaceAtDusk(s); const c = clone(s); c.day = DAYS; return palaceAtDusk(c); }
+export function palaceAtDusk(s) { const c = clone(s); for (const q of Object.values(s.stalls)) if (q.type === 'tower') { const n = duskMelt(s, q), t = c.stalls[q.id]; t.level -= n; if (!t.level) { c.at[t.i] = 0; delete c.stalls[t.id]; } } return palace(c); }
 export function floe(s) { const b = bandstand(s); if (!b) return null; const r = region(s, b.i); if (r.bank) return null; let n = 0; for (const t of r.tiles) if (s.at[t]) n++; return { size: r.tiles.size, stalls: n }; }
 export const FLOE_STALLS = 5;
 
@@ -222,6 +230,18 @@ export const OFFERING = 4, RIME = 0.35;
 export function canOffer(s) { return s.offered ? 'He has had his gift today' : !palace(s).grand ? 'He needs a palace tower to sit in' : s.day >= DAYS ? 'Too late: the thaw is here' : s.blocks < OFFERING ? `He wants ${OFFERING} ice blocks` : ''; }
 export function offering(s) { if (canOffer(s)) return false; s.blocks -= OFFERING; s.offered = 1; return true; }
 
+// Old Winter's demands
+export function checkDemand(s) {
+  if (s.demandOffer || s.over || s.demands.length >= DEMAND_DAYS.filter(d => s.day >= d).length || palace(s).grand < 10) return null;
+  return s.demandOffer = shuffle(s, Object.keys(DEMANDS).filter(k => !s.demands.includes(k))).slice(0, 2);
+}
+export function takeDemand(s, k) { // returns the tiles it touched
+  s.demands.push(k); s.demandOffer = null; const p = palace(s);
+  if (k === 'moat') { const t = shuffle(s, [...new Set(p.tiles.flatMap(i => N4[i]))].filter(j => !s.at[j] && !s.water[j] && !s.pier[j])).slice(0, 3); t.forEach(j => open(s, j)); return t; }
+  if (k === 'tithe') { const t = p.tiles.slice().sort((a, b) => stallAt(s, b).level - stallAt(s, a).level).slice(0, 2); for (const i of t) { const q = stallAt(s, i); if (!--q.level) { s.at[i] = 0; delete s.stalls[q.id]; } } return t; }
+  return [];
+}
+
 function finish(s, how) { if (!s.over) { s.over = { how, day: s.day, grand: palace(s).grand, shore: s.shore, gold: s.gold }; s.phase = 'over'; } }
 
 // Favours arrive as either plan makes headway
@@ -245,7 +265,7 @@ export function price(s, q, g) { // what one guest pays at one stall
   if (q.type === 'rink') p += near4(s, q.i, 'rink');
   if (q.type === 'press') p += 2 * (g ? g.kinds.filter(k => k !== 'press').length : 1);
   if (q.type === 'seer') { let c = s.crack[q.i]; for (const j of N8[q.i]) c += s.crack[j]; p += Math.min(10, 2 * c); }
-  return p;
+  return Math.round(p * rush(s));
 }
 export const cap = (s, q) => { const c = STALLS[q.type].cap; return c ? c + (near4(s, q.i, 'fiddler') ? 3 : 0) : 0; };
 export function shut(s, q) { return q.type === 'rink' && (s.crack[q.i] > 0 || s.ice[q.i] < 5); }
@@ -254,7 +274,7 @@ const drawOf = (s, q) => q.type === 'tower' ? (q.level >= 2 ? q.level * 0.8 : 0)
 export function expectedGuests(s) {
   let d = 0; for (const q of Object.values(s.stalls)) if (!shut(s, q)) d += drawOf(s, q);
   const w = WEATHER[s.weather[s.day - 1]], nw = s.news[s.day];
-  let n = (5 + d * 0.5 + s.day * 0.3) * w.crowd * (nw === 'rival' ? 0.67 : 1) * (s.chill ? 0.75 : 1) * (1 - Math.min(0.4, s.fright * 0.1));
+  let n = (5 + d * 0.5 + s.day * 0.3) * w.crowd * (nw === 'rival' ? 0.67 : 1) * (s.chill ? 0.75 : 1) * (s.demands.includes('quiet') ? 0.67 : 1) * (1 - Math.min(0.4, s.fright * 0.1));
   if (s.favours.includes('crier')) n += 6;
   return Math.min(44, Math.round(n));
 }
@@ -306,8 +326,15 @@ function leave(s, run, g) {
   g.goal = b ?? g.tile; if (b == null) g.gone = true;
 }
 
+// Once, on the first winter only, the band drags its stand clear. Half the strongbox goes down instead.
+function escape(s, i, path) {
+  if (s.escaped) return -1; let b = -1, bv = 3.5;
+  for (let j = 0; j < N; j++) { if (j === i || s.at[j] || s.water[j] || path.includes(j)) continue; const v = holds(s, j) - Math.hypot(X(j) - X(i), Y(j) - Y(i)) * 0.6; if (v > bv) { bv = v; b = j; } }
+  return b;
+}
 function breakTile(s, run, i, ev) {
-  const q = stallAt(s, i), { path, swallowed } = crackPath(s, i);
+  let q = stallAt(s, i); const { path, swallowed } = crackPath(s, i);
+  if (q?.type === 'bandstand') { const to = escape(s, i, path); if (to >= 0) { const lost = Math.ceil(s.gold / 2); s.escaped = true; s.gold -= lost; s.at[i] = 0; s.at[to] = q.id; q.i = to; for (const g of run.guests) if (g.stall === q.id) { g.visits = 0; leave(s, run, g); } ev?.push({ e: 'escape', i, to, lost }); q = null; } }
   if (q && q.type !== 'bridge') {
     s.stats.sunk++; if (s.favours.includes('insurance') && q.type !== 'tower' && q.type !== 'bandstand') { s.gold += STALLS[q.type].cost; ev?.push({ e: 'gold', i, n: STALLS[q.type].cost, why: 'insured' }); }
     s.at[i] = 0; delete s.stalls[q.id];
@@ -419,8 +446,9 @@ export function endDay(s) { // evening work, the freeze, and the next morning. R
     if (q.type === 'hut') { const n = N8[q.i].filter(j => s.water[j]).length * 3; s.gold += n; q.earned += n; rep.fish += n; }
     if (q.type === 'carver' && !fires(s, q.i)) { s.blocks++; rep.blocks++; }
   }
-  if (w.melt) for (const q of Object.values(s.stalls)) if (q.type === 'tower' && !s.favours.includes('rime') && !strawed(s, q.i) && !near4(s, q.i, 'carver')) {
-    q.level--; q.rime = -RIME; rep.melted.push(q.i); if (!q.level) { s.at[q.i] = 0; delete s.stalls[q.id]; }
+  const melts = Object.values(s.stalls).filter(q => q.type === 'tower').map(q => [q, duskMelt(s, q)]);
+  for (const [q, n] of melts) if (n) {
+    q.level -= n; q.rime = -RIME; rep.melted.push(q.i); if (!q.level) { s.at[q.i] = 0; delete s.stalls[q.id]; }
   }
   for (const q of Object.values(s.stalls)) if (q.type === 'straw' && fires(s, q.i) >= 2) {
     rep.burnt.push(q.i); s.at[q.i] = 0; delete s.stalls[q.id]; for (const j of [q.i, ...N4[q.i]]) if (!s.water[j]) s.ice[j] = Math.max(0.5, s.ice[j] - 2);
@@ -439,7 +467,7 @@ export function endDay(s) { // evening work, the freeze, and the next morning. R
     if (stallAt(s, i)?.type === 'elephant') s.ice[i] = Math.min(MAX_ICE, s.ice[i] + 2);
     if (add >= 0.6 && s.crack[i]) s.crack[i]--;
   }
-  for (const q of Object.values(s.stalls)) if (q.type === 'tower') q.rime = (q.rime || 0) + RIME; // hoar frost builds up on anything that stands still
+  for (const q of Object.values(s.stalls)) if (q.type === 'tower') q.rime = (q.rime || 0) + RIME * (s.demands.includes('crown') ? 2 : 1); // hoar frost builds up on anything that stands still
   s.fright = Math.max(0, s.fright - 1);
   s.chill = s.offered || 0; s.offered = 0; s.day++; s.phase = 'morning'; s.laid = {}; s.hires = 0;
   s.hands = 3 + (s.news[s.day] === 'quarry' ? 2 : 0); s.freeSledge = s.favours.includes('sledge');
@@ -449,14 +477,14 @@ export function endDay(s) { // evening work, the freeze, and the next morning. R
 
 // ---------- the forecast: play today out in secret, a few times ----------
 export function clone(s) {
-  const c = { ...s }; for (const k of ['ice', 'crack', 'strain', 'water', 'at', 'offer', 'favours']) c[k] = s[k].slice();
+  const c = { ...s }; for (const k of ['ice', 'crack', 'strain', 'water', 'at', 'offer', 'favours', 'demands']) c[k] = s[k].slice();
   c.stalls = {}; for (const k in s.stalls) c.stalls[k] = { ...s.stalls[k] };
   c.stats = { ...s.stats }; c.laid = { ...s.laid }; c.favourTaken = { ...s.favourTaken }; if (s.over) c.over = { ...s.over }; return c;
 }
 export function forecast(s, runs = 3) {
   const f = { crack: Array(N).fill(0), sink: Array(N).fill(0), ice: Array(N).fill(0), peak: Array(N).fill(0), gold: 0, lost: 0 };
   for (let k = 0; k < runs; k++) {
-    const c = clone(s), run = startDay(c, (s.seed * 7 + s.day * 977 + k * 7919) | 0), ev = [];
+    const c = clone(s); c.escaped = true; const run = startDay(c, (s.seed * 7 + s.day * 977 + k * 7919) | 0), ev = [];
     let guard = 0; while (!dayDone(run) && !c.over && guard++ < 500) { step(c, run, DT, ev); for (let i = 0; i < N; i++) if (run.load[i] > f.peak[i]) f.peak[i] = run.load[i]; }
     const hit = new Set(), sunk = new Set(); for (const e of ev) { if (e.e === 'crack') hit.add(e.i); if (e.e === 'break') { sunk.add(e.i); e.path.forEach(p => hit.add(p)); } }
     hit.forEach(i => f.crack[i] += 1 / runs); sunk.forEach(i => f.sink[i] += 1 / runs);
