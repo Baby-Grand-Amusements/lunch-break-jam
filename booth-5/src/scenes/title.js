@@ -12,7 +12,7 @@ export class Title extends Phaser.Scene {
   create() {
     zoom(this); initAudio(this)
     // A small finished town behind the menu, with the tide going in and out over it.
-    const s = S.newRun({ seed: 4242, shore: 'creeks', pool: poolFor(0) })
+    const s = S.newRun({ seed: 2854, shore: 'creeks', pool: poolFor(0) })
     const kinds = ['cottage', 'lighthouse', 'cottage', 'chapel', 'mill', 'bell', 'oyster', 'cottage', 'net', 'boatyard', 'smoke', 'kelp', 'cottage', 'cottage']
     ;[3, 5, 13, 15, 18, 22, 47, 24, 30, 37, 33, 42, 26, 40].forEach((i, k) => { s.tiles[i].b = { type: kinds[k], town: i < 27 ? 2 + k % 3 : 0, sea: i >= 27 ? 2 : 0 } })
     const b = this.board = new Board(this); b.setState(s)
@@ -39,7 +39,7 @@ export class Title extends Phaser.Scene {
   }
   start() {
     // The very first run goes straight to a gentle shore. After that, you pick.
-    if (!save.runs) { const state = S.newRun({ seed: 90210, shore: 'creeks', pool: poolFor(0), first: true }); save.run = state; store(); this.scene.start('Game', { state }) }
+    if (!save.runs) { const state = S.newRun({ seed: 2098, shore: 'creeks', pool: poolFor(0), first: true }); save.run = state; store(); this.scene.start('Game', { state }) }
     else this.scene.start('Shore')
   }
   update(_, dt) { this.board.update(dt) }

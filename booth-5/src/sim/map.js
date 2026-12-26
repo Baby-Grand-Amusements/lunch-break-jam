@@ -26,7 +26,7 @@ export function makeTides(s, omen) {
   const levels = omen === 'restless' ? wild : calm
   const shoals = []
   for (let t = 0; t < TIDES; t++) {
-    let n = t < 3 ? 2 : t < 8 ? 3 : 4
+    let n = t < 4 ? 2 : 3
     if (omen === 'fat') n++
     if (omen === 'timber') n = Math.max(1, n - 1)
     shoals.push(Array.from({ length: n }, () => irnd(s, COLS)).sort((a, b) => a - b))

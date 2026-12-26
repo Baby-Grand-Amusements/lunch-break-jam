@@ -1,4 +1,4 @@
-import { COLS, ROWS, RIP, BELL_AT, WALL_H, HOME_CAP, TIDES, COST, B, OMENS, GOAL } from './data.js'
+import { COLS, ROWS, RIP, BELL_AT, WALL_H, HOME_CAP, TIDES, COST, B, OMENS, GOAL, BASE_WOOD } from './data.js'
 import { irnd, pick, shuffle } from './rng.js'
 import { makeHeights, makeTides, SHORES } from './map.js'
 
@@ -12,7 +12,7 @@ const dist = (a, b) => Math.abs(a % COLS - b % COLS) + Math.abs(Math.floor(a / C
 export const clone = s => ({ ...s, tiles: s.tiles.map(t => ({ ...t, b: t.b && { ...t.b } })), offer: s.offer.slice(), returning: s.returning.map(p => ({ ...p })), stats: { ...s.stats } })
 
 export function newRun({ seed, shore, omen = 'calm', pool, mark = 0, first = false }) {
-  const s = { v: 1, seed, rng: seed | 0, shore, omen, pool, mark, goal: { town: GOAL.town + 2 * mark, sea: GOAL.sea + 2 * mark, both: GOAL.both + mark }, first, t: 0, shift: 0, wood: 4, free: true, returning: [], offer: [], noCottage: 0, over: false, stats: { swept: 0, turned: 0, fish: 0, pearls: 0, walls: 0, lost: 0 } }
+  const s = { v: 1, seed, rng: seed | 0, shore, omen, pool, mark, goal: { town: GOAL.town + 2 * mark, sea: GOAL.sea + 2 * mark, both: GOAL.both + mark }, first, t: 0, shift: 0, wood: 5, free: true, returning: [], offer: [], noCottage: 0, over: false, stats: { swept: 0, turned: 0, fish: 0, pearls: 0, walls: 0, lost: 0 } }
   s.tiles = makeHeights(s, shore).map(h => ({ h, wall: false, b: null }))
   Object.assign(s, makeTides(s, omen))
   if (omen === 'ruins') { let n = 0; while (n < 3) { const i = irnd(s, N); if (!s.tiles[i].b) { s.tiles[i].b = mk(pick(s, pool.filter(p => p !== 'cottage'))); n++ } } }
@@ -114,7 +114,7 @@ export function inletFor(w, col) {
   return best
 }
 
-export const townCap = (s, w, i) => HOME_CAP + 2 * NB[i].filter(j => s.tiles[j].b?.type === 'kelp' && !w.wet[j]).length
+export const townCap = (s, w, i) => HOME_CAP + (NB[i].some(j => s.tiles[j].b?.type === 'kelp' && !w.wet[j]) ? 2 : 0)
 
 // Plays one whole tide on `s`. Returns the water and a list of events for the screen to act out.
 export function tide(s, level = levelAt(s, s.t)) {
@@ -174,7 +174,7 @@ export function tide(s, level = levelAt(s, s.t)) {
       if (w.next[i] < 0) break
     }
     if (ferry > 0) { const h = homes.filter(j => townRoom(j) > 0).sort((a, b) => dist(a, ride.path.at(-1)) - dist(b, ride.path.at(-1)))[0]; if (h !== undefined) { ferry--; ride.end = 'home'; ride.to = h; ride.via = -2; feed(h, id); return } }
-    earn(ride.path.at(-1), 1, 'flood')
+    s.stats.astray = (s.stats.astray || 0) + 1
   }
   const queue = [], cols = (s.shoals[s.t] || []).slice()
   for (let i = 0; i < N; i++) if (is(i, 'lighthouse', false)) cols.push(i % COLS)
@@ -225,7 +225,7 @@ export function tide(s, level = levelAt(s, s.t)) {
   let shift = 0
   for (let i = 0; i < N; i++) { const b = T[i].b; if (!b) continue; if (b.type === 'moon') shift += w.wet[i] ? 1 : -1; b.wetLast = w.wet[i] }
   s.shift = Math.max(-1, Math.min(1, shift))
-  const drift = 2 + (s.omen === 'timber' ? 2 : 0) - (s.omen === 'fat' ? 1 : 0)
+  const drift = BASE_WOOD + (s.omen === 'timber' ? 2 : 0) - (s.omen === 'fat' ? 1 : 0)
   s.wood += gained + drift
   s.t++; s.free = true
   if (s.t >= TIDES) s.over = true
