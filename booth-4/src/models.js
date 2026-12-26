@@ -121,7 +121,7 @@ export function buildPiece(type, h, rot = 0, opt = {}) {
     // a tilted bright plate facing "ahead" (+z), and an arrow on the roof
     const y0 = H + .1, y1 = H + .46, w = .3
     b.quad([-w, y0, .1], [w, y0, .1], [w, y1, -.16], [-w, y1, -.16], [0, .58, .81], [1, .98, .82], 0)
-    b.quad([-w, y0, .1], [w, y0, .1], [w, y1, -.16], [-w, y1, -.16], [0, -.58, -.81], rgb('#4a7f88'), 0)
+    b.quad([-w, y0, .1], [w, y0, .1], [w, y1, -.16], [-w, y1, -.16], [0, -.58, -.81], rgb('#a5dbe2'), 0)
     arrow(b, H + R, C.gold); return b
   }
   const lark = PIECES[type].lark, pale = PIECES[type].pale

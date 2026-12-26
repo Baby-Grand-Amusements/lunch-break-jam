@@ -92,21 +92,21 @@ function drawFolk() {
   $('#folk').innerHTML = f.walkers.map(w => {
     const p = t.pale.find(p => p.id === w.id), c = w.calls[0]
     const s = sup ? (w.table ? `at supper with ${w.friends.length} friend${w.friends.length === 1 ? '' : 's'}` : '<span class="bad">can’t reach the square</span>')
-      : c ? `calls on ${nameB(c.b)}, ${clock(c.k)}${c.made.length ? ' ' + ic.heart : ''}${c.gift ? ' ' + ic.parasol : ''}` : `<span class="${w.lonely ? 'bad' : 'dimt'}">${w.lonely ? (w.lonely > 1 ? 'stuck again, will leave' : 'stuck at home') : 'home with the moonflowers'}</span>`
+      : c ? `to ${nameB(c.b)}, ${clock(c.k)}${c.made.length ? ' ' + ic.heart : ''}${c.gift ? ' ' + ic.parasol : ''}` : `<span class="${w.lonely ? 'bad' : 'dimt'}">${w.lonely ? (w.lonely > 1 ? 'stuck again, will leave' : 'stuck at home') : 'home with the moonflowers'}</span>`
     return `<div class="p" data-p="${w.id}"><i style="background:${colOf(w.id)}"></i><span><b>${p.name}</b> ${s}</span></div>`
   }).join('') || '<div class="p">No Pale live here. A Dim House would bring two.</div>'
 }
 function drawRight() {
   const m = mid(fc), bm = mid(base), pips = L => { const a = []; for (let i = 0; i < 24; i++) { let d = 1; for (let j = i * T / 24; j < (i + 1) * T / 24; j++) if (!L.dial[Math.floor(j)]) d = 0; a.push(d) } return a }
-  const a = pips(m.light), b = pips(bm.light), P = Math.min(6, m.seated.pale.length), Lk = Math.min(6, m.seated.larks.length), P0 = Math.min(6, bm.seated.pale.length), L0 = Math.min(6, bm.seated.larks.length)
+  const a = pips(m.light), b = pips(bm.light), Q = RULE.seats, P = Math.min(Q, m.seated.pale.length), Lk = Math.min(Q, m.seated.larks.length), P0 = Math.min(Q, bm.seated.pale.length), L0 = Math.min(Q, bm.seated.larks.length), row = Array.from({ length: Q }, (_, i) => i)
   const seat = (n, n0, i, c, m) => `<div class="seat ${m} ${i < n ? 'on' : ''} ${i < n && i >= n0 ? 'gain' : ''}">${c}</div>`
   const np = town().pale.length
   $('#right').innerHTML = `<div class="when">${st.day === LAST ? 'Today decides it' : 'If midsummer were today'}</div>
-  <div class="goal"><h3>The Long Table</h3><div class="seats">${[0, 1, 2, 3, 4, 5].map(i => seat(P, P0, i, ic.moon, 'm')).join('')}${[0, 1, 2, 3, 4, 5].map(i => seat(Lk, L0, i, ic.sun, '')).join('')}</div>
-  <p><b>${P + Lk} of 12</b> at supper. Six Pale who can reach the square, six Lark families they’ve befriended.</p></div>
-  <div class="goal"><h3>The Long Night</h3><div class="nightbar">${a.map((d, i) => `<s class="${d ? 'd' : ''} ${d && !b[i] ? 'new' : !d && b[i] ? 'lost' : ''}"></s>`).join('')}</div>
+  <div class="goal"><h3>The Long Table</h3><div class="seats">${row.map(i => seat(P, P0, i, ic.moon, 'm')).join('')}${row.map(i => seat(Lk, L0, i, ic.sun, '')).join('')}</div>
+  <p><b>${P + Lk} of ${Q * 2}</b> guests. ${Q} Pale who can reach the square by sunset, and ${Q} Lark families who know them.</p></div>
+  <div class="goal"><h3>or the Long Night</h3><div class="nightbar">${a.map((d, i) => `<s class="${d ? 'd' : ''} ${d && !b[i] ? 'new' : !d && b[i] ? 'lost' : ''}"></s>`).join('')}</div>
   <p><b>${hrs(m.dark)} of 12 hours</b> with the sundial fully dark. ${np < RULE.nightPale ? `Needs ${RULE.nightPale} Pale to keep it, you have ${np}.` : 'Enough Pale to keep it.'}</p></div>
-  ${st.day === LAST ? '' : `<div class="tog"><button data-a="today" class="${seeMid ? '' : 'on'}">Today’s sun</button><button data-a="mid" class="${seeMid ? 'on' : ''}">Midsummer sun</button></div>`}`
+  ${st.day === LAST || scene !== 'plan' ? '' : `<div class="tog"><button data-a="today" class="${seeMid ? '' : 'on'}">Today’s sun</button><button data-a="mid" class="${seeMid ? 'on' : ''}">Midsummer sun</button></div>`}`
 }
 // The sun's path. It really does get taller every day.
 const arcXY = (t, d) => { const top = 58 + (d - 1) * 3.2; return [20 + 580 * t, 88 - top * Math.sin(Math.PI * t)] }
@@ -147,7 +147,7 @@ function drawBadges() {
     const p = PIECES[b.type], l = t.larks.find(l => l.home === b.id), sun = f.light.sun.get(b.id), was = bf.light.sun.get(b.id)
     let s = '', bad = false, chg = was !== undefined && Math.abs(sun - was) >= .5
     if (p.lark) { if (!l) s = 'empty'; else { bad = sun < RULE.larkSun && !f.larks.find(q => q.id === l.id).show; s = `${ic.sun}${hrs(sun)}h` } }
-    else if (b.type === 'garden') s = sun >= RULE.gardenSun ? `${ic.sun}${hrs(sun)}h ${ic.coin}2` : sun <= RULE.moonSun ? `${ic.moon}${ic.coin}1` : `${ic.sun}${hrs(sun)}h`
+    else if (b.type === 'garden') s = sun >= RULE.gardenSun ? `${ic.sun}${hrs(sun)}h ${ic.coin}2` : sun <= RULE.moonSun ? `${ic.moon}${ic.coin}2` : `${ic.sun}${hrs(sun)}h`
     const ps = t.pale.filter(q => q.home === b.id)
     if (p.pale) {
       const ws = ps.map(q => f.walkers.find(w => w.id === q.id)), ok = w => f.day === LAST ? w.table : !w.lonely
@@ -251,7 +251,7 @@ function startDay() {
   if (r.ev === 'cloud') day.events.push({ k: tickOf(12), say: 'Clouds roll in. Hoods down, everybody out.' })
   day.events.sort((a, b) => a.k - b.k)
   k = 0; speed = speed > 3 ? 3 : speed; paused = false; view.light = r.light; view.setTown(st.town); view.setLight(r.light); view.setTime(0, st.day)
-  hoverMark(); drawRoutes(); drawBadges(); drawArc(); drawPlay(); tip(); hint(); ui(true); sfx.dawn()
+  hoverMark(); drawRoutes(); drawRight(); drawBadges(); drawArc(); drawPlay(); tip(); hint(); ui(true); sfx.dawn()
   st.day === LAST ? view.zoom(0, 0, view.home.radius * .66) : view.zoom(0, -.12, view.home.radius * .9)
 }
 function drawPlay() { $('#play').innerHTML = `<button data-a="pause" class="${paused ? 'on' : ''}">${paused ? 'Play' : 'Pause'}</button><button data-a="x1" class="${speed === 1 && !paused ? 'on' : ''}">1×</button><button data-a="x3" class="${speed === 3 && !paused ? 'on' : ''}">3×</button><button data-a="skip">Skip to dusk</button>` }
@@ -337,16 +337,16 @@ function finish() {
   const nc = R.unlockedCards(meta.runs).slice(cardsBefore).map(c => PIECES[c].name), nt = R.unlockedTowns(meta.runs).slice(R.unlockedTowns(wasRuns).length).map(x => R.TOWNS[x].name)
   const pn = (v.seated?.pale || []).map(i => st.town.pale.find(p => p.id === i)?.name), ln = (v.seated?.larks || []).map(i => st.town.larks.find(l => l.id === i)?.name)
   const text = {
-    table: `Twelve at one table, as the last light went. ${pn[0]} passed the bread to ${ln[0]}, and nobody checked the sky.`,
+    table: `Fourteen at one table, as the last light went. ${pn[0]} passed the bread to ${ln[0]}, and nobody checked the sky.`,
     night: 'The sundial never told a single hour. In the longest day of the year, the Pale walked wherever they liked.',
     eclipse: 'All day the dial was dark, and still they all came to supper. The Larks brought candles. Hardly anyone manages both.',
-    none: `${v.guests} of 12 at supper, and the dial dark for ${hrs(v.dark)} of 12 hours. ${v.guests >= 9 ? 'So nearly a full table.' : v.dark >= 8 ? 'So nearly a whole night.' : 'The town will still be here next year.'}`,
+    none: `${v.guests} of 14 at supper, and the dial dark for ${hrs(v.dark)} of 12 hours. ${v.guests >= 11 ? 'So nearly a full table.' : v.dark >= 8 ? 'So nearly a whole night.' : 'The town will still be here next year.'}`,
     empty: 'The last family shut the gate behind them. The keep still throws a very good shadow.',
   }[v.kind]
   won ? sfx.win() : sfx.leave()
   setTimeout(() => modalOpen(`<div class="sheet"><h2>${name}</h2><p>${text}</p>
   ${pn.length ? `<div class="names">${pn.map(n => `<span>${ic.moon} ${n}</span>`).join('')}${ln.map(n => `<span>${ic.sun} ${n}</span>`).join('')}</div>` : ''}
-  ${v.kind === 'empty' ? '' : `<ul><li><span>Guests at supper</span><b>${v.guests} of 12</b></li><li><span>Dial dark at midsummer</span><b>${hrs(v.dark)} of 12 hours</b></li><li><span>Neighbours who left</span><b>${st.left.lark + st.left.pale}</b></li></ul>`}
+  ${v.kind === 'empty' ? '' : `<ul><li><span>Guests at supper</span><b>${v.guests} of 14</b></li><li><span>Dial dark at midsummer</span><b>${hrs(v.dark)} of 12 hours</b></li><li><span>Neighbours who left</span><b>${st.left.lark + st.left.pale}</b></li></ul>`}
   ${nc.length || nt.length ? `<div class="unlock">${[nc.length ? `New cards: ${nc.join(' and ')}.` : '', nt.length ? `New town: ${nt.join(' and ')}.` : ''].join(' ')}</div>` : ''}
   <div class="row"><button class="btn" data-m="again">Play ${t.name} again</button><button class="btn alt" data-m="title">Choose a town</button></div></div>`), 1700)
 }

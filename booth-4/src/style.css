@@ -26,8 +26,8 @@ h1,h2,h3{font-family:'Young Serif',serif;font-weight:400;margin:0;line-height:1.
 #right h3{font-size:18px;margin-bottom:6px}
 #right .when{font-size:14px;color:var(--ink2);margin:0 0 8px}
 .goal+.goal{margin-top:12px;padding-top:11px;border-top:2px solid var(--paper2)}
-.seats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.seat{aspect-ratio:1;border-radius:50%;background:var(--paper2);display:grid;place-items:center;font-size:19px}
+.seats{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.seat{aspect-ratio:1;border-radius:50%;background:var(--paper2);display:grid;place-items:center;font-size:16px}
 .seat .ic{opacity:.22;filter:grayscale(1)}.seat.on .ic{opacity:1;filter:none}.seat.on{background:#fff;box-shadow:inset 0 0 0 2px var(--sun)}.seat.m.on{box-shadow:inset 0 0 0 2px #6a6fd0}
 .seat.gain{animation:pop .7s infinite alternate}@keyframes pop{to{transform:scale(1.14)}}
 .nightbar{display:flex;gap:2px;height:20px}.nightbar s{flex:1;background:#ffd772;border-radius:2px;position:relative}.nightbar s.d{background:var(--night)}.nightbar s.new{box-shadow:0 0 0 2px #8f8be8}.nightbar s.lost{box-shadow:0 0 0 2px var(--red)}
@@ -52,7 +52,7 @@ h1,h2,h3{font-family:'Young Serif',serif;font-weight:400;margin:0;line-height:1.
 .tools button.sel{box-shadow:0 0 0 3px var(--sun)}.tools button:disabled{opacity:.45;cursor:default}
 .go{width:166px;background:var(--ink);color:var(--paper);border-radius:10px;box-shadow:0 4px 0 #14112f66;padding:9px 12px;text-align:left;display:flex;flex-direction:column}
 .go:hover{background:#3a3570}.go h3{font-size:19px;margin-bottom:5px}.go div{font-size:15px;line-height:1.25}.go .warn{color:#ffb09e}.go .good{color:#ffe08a}
-#price{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:4px 13px;border-radius:20px;font-weight:700;font-size:15px;white-space:nowrap}
+#price{position:absolute;left:50%;bottom:153px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:4px 13px;border-radius:20px;font-weight:700;font-size:15px;white-space:nowrap}
 #hint{position:absolute;left:50%;bottom:146px;transform:translateX(-50%);background:var(--sun);color:#2b2000;padding:9px 16px;border-radius:10px;font-weight:700;font-size:18px;max-width:560px;text-align:center;box-shadow:0 3px 0 #2b275240}
 #badges{position:absolute;inset:0;overflow:hidden}
 .badge{position:absolute;transform:translate(-50%,-100%);background:var(--paper);border-radius:12px;padding:1px 7px 2px;font-weight:800;font-size:14px;display:flex;gap:3px;align-items:center;white-space:nowrap;box-shadow:0 2px 0 #2b275230}

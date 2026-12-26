@@ -5,7 +5,7 @@ import { simulate, canBuild, at, N, LAST, RULE, income, inSquare, dist } from '.
 export const EVENTS = {
   clear: { name: 'Clear', text: 'Nothing but sky.' },
   cloud: { name: 'Cloudbank', text: 'Clouds from noon until two. The whole town is shade.' },
-  market: { name: 'Market day', text: 'Each new friendship pays 2 coins.' },
+  market: { name: 'Market day', text: 'Each new friendship pays 1 coin.' },
   guild: { name: 'Guild day', text: 'Extra buildings cost 2 coins less.' },
   wind: { name: 'Windy', text: 'Smoke drifts twice as far. Washing stays indoors.' },
 }
@@ -77,7 +77,7 @@ function deal(st) {
 }
 export const event = st => st.events[st.day - 1]
 export const buildCost = st => st.builds === 0 ? 0 : Math.max(1, 3 * st.builds + 1 - (event(st) === 'guild' ? 2 : 0))
-export const DEMOLISH = 2, REROLL = 2, RAISE = 4, MAXH = 6
+export const DEMOLISH = 2, REROLL = 2, RAISE = 3, MAXH = 6
 export const clone = o => JSON.parse(JSON.stringify(o))
 
 export function withPiece(st, type, x, y, rot) {

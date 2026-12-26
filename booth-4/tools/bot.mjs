@@ -5,6 +5,7 @@ import { canBuild, N, income, LAST, RULE, TPH, MID, hit, sunAt, T, at, dialCover
 const [, , plan = 'table', runs = '6', first = '1', town = ''] = process.argv
 let seedR = 7; const rnd = () => { seedR = (seedR * 16807) % 2147483647; return seedR / 2147483647 }
 function score(st, plan, day) {
+  if (plan === 'both') return score(st, 'night', day) * .7 + score(st, 'table', day)
   const a = today(st), m = midsummer(st), left = LAST - day
   const friends = a.walkers.reduce((n, w) => n + w.friends.length, 0)
   const loseL = a.leaving.filter(l => l.lark).length, loseP = a.leaving.filter(l => l.pale).length
@@ -17,7 +18,7 @@ function score(st, plan, day) {
     return soft(grown(st, day)) * (+process.env.W || 140) + m.dark * (left < 2 ? 2 : .5) + (m.fullDark ? 20 : 0) - need * 4 + base * 1.2 - gloom * left * .8 - loseL * left * .5 - loseP * 4 - lon * 1.5
   }
   const uniq = new Set(a.walkers.flatMap(w => w.friends)).size
-  return (Math.min(6, st.town.pale.length) + Math.min(6, st.town.larks.length)) * 2.5 + uniq * 2 + friends * .25 + m.guests * (left < 3 ? 4 : 1.2) + base - loseL * 4 - loseP * 4 - dim * 2 - lon * 1.5
+  return (Math.min(RULE.seats, st.town.pale.length) + Math.min(RULE.seats, st.town.larks.length)) * 2.5 + uniq * 2 + friends * .25 + m.guests * (left < 3 ? 4 : 1.2) + base - loseL * 4 - loseP * 4 - dim * 2 - lon * 1.5
 }
 // how much of the dial's midsummer is covered, counted point by point so half-finished walls still score
 const PTS = [.1, .5, .9].flatMap(a => [.1, .5, .9].map(b => [MID + a, MID + b])), KS = Array.from({ length: 48 }, (_, i) => sunAt(LAST, (i + .5) / 48))
@@ -42,13 +43,13 @@ function options(st, n) {
   return out
 }
 export function playRun(seed, plan, town, verbose) {
-  const st = newRun(seed, town, CARDS)
-  let placed = 0, trail = []
+  const st = newRun(seed, town, unlockedCards(process.env.FIRST ? 0 : 9))
+  let placed = 0, trail = [], moves = []
   while (st.phase !== 'over') {
     for (;;) {
       const cost = buildCost(st)
       if (cost > st.coins) break
-      const ops = plan === 'night' ? nightOptions(st) : options(st, plan === 'random' ? 1 : 22)
+      const ops = plan === 'night' || plan === 'both' ? nightOptions(st) : options(st, plan === 'random' ? 1 : 22)
       if (!ops.length) break
       let best
       if (plan === 'random') { if (cost) break; best = ops[Math.floor(rnd() * ops.length)] }
@@ -58,14 +59,14 @@ export function playRun(seed, plan, town, verbose) {
         for (const o of ops) { const s = score(withPiece(st, st.offers[o[0]], o[1], o[2], o[3]), plan, st.day); if (s > bs) { bs = s; best = o } }
         if (bs - s0 < (cost ? cost * .7 : .01)) break
       }
-      trail.push(st.offers[best[0]]); place(st, ...best); placed++
+      trail.push(st.offers[best[0]]); moves.push(['place', st.day, ...best]); place(st, ...best); placed++
     }
     let lifts = 0
-    if (plan === 'night') while (st.coins >= RAISE) {
+    if (plan !== 'table' && plan !== 'random') while (st.coins >= RAISE) {
       let bs = score(st, plan, st.day) + 2.5, best
       for (const b of st.town.b) if (canRaise(st, b)) { const c = clone(st); raise(c, b.id); const s = score(c, plan, st.day); if (s > bs) { bs = s; best = b.id } }
       if (!best) break
-      raise(st, best); lifts++
+      { const b = st.town.b.find(b => b.id === best); moves.push(['raise', st.day, b.x, b.y]) } raise(st, best); lifts++
     }
     trail.push('+' + lifts)
     const r = today(st)
@@ -73,10 +74,11 @@ export function playRun(seed, plan, town, verbose) {
     const news = endDay(st, r)
     if (verbose && news.length) console.log('    ', news.join(' '))
   }
-  return { ...st.result, placed, b: st.town.b.length }
+  return { ...st.result, placed, b: st.town.b.length, moves }
 }
 if (process.argv[1].endsWith('bot.mjs')) for (let s = +first; s < +first + +runs; s++) {
   const t = town || TOWN_ORDER[s % 4]
   const r = playRun(s, plan, t, process.env.V)
+  if (process.env.MOVES) { (await import('fs')).writeFileSync(process.env.MOVES, JSON.stringify({ seed: s, town: t, kind: r.kind, first: !!process.env.FIRST, moves: r.moves })) }
   console.log(plan, s, t, r.kind, 'guests', r.guests, 'dark', r.dark.toFixed(1), 'pale', r.pale, 'larks', r.larks, 'coins', r.coins, 'placed', r.placed)
 }
