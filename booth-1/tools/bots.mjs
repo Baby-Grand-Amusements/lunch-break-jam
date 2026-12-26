@@ -47,13 +47,22 @@ export const PLANS = {
       shop(s, this); lighten(s);
       const site = s._site, target = 4;
       while (s.gold >= S.hireCost(s) + (s.day < 3 ? 6 : 2) && s.hires < 5) S.hire(s);
+      this.catcher(s);
       while (s.hands > 0) {
         const o = []; for (let i = 0; i < N; i++) if (!S.canSaw(s, i) && !site.some(t => t === i || S.N4[t].includes(i)) && !S.N4[i].some(j => s.at[j])) o.push([S.sawYield(s, i) * 10 + S.N4[i].filter(j => s.water[j]).length, i]);
-        if (!o.length || s.blocks > 22) break; o.sort((a, b) => b[0] - a[0]); S.saw(s, o[0][1]);
+        if (!o.length || s.blocks > 22) break; o.sort((a, b) => b[0] - a[0]); const gold = S.forecast(s, 1).gold; let cut = -1; for (const [, i] of o.slice(0, 8)) { const c = S.clone(s); S.saw(c, i); if (S.forecast(c, 1).gold >= gold * 0.8) { cut = i; break; } } if (cut < 0) break; S.saw(s, cut);
       }
       if (s.day >= 4 && s.blocks >= 8 && !s.ice.every(v => v > 9)) S.offering(s);
-      this.build(s);
+      this.catcher(s); this.shore(s); this.build(s); this.shore(s);
     },
+    catcher(s) { if (s.day < 4 || !s.hands || s._catch) return; const c = [...new Set(s._site.flatMap(i => S.N4[i]))].filter(j => !s._site.includes(j) && !s.at[j]).sort((a, b) => S.N4[b].filter(k => s._site.includes(k)).length - S.N4[a].filter(k => s._site.includes(k)).length); if (c.some(j => s.water[j])) { s._catch = 1; return; } if (c[0] != null) { S.saw(s, c[0]); s._catch = 1; } },
+    shore(s) { const m = { thaw: 4, warm: 2.2, mild: 1.4 }[s.weather[s.day - 1]] || 0.8; for (const q of Object.values(s.stalls)) if (q.type === 'tower') while (s.blocks > 0 && S.stallWeight(s, q) + 1.2 + (S.strawed(s, q.i) ? 0.5 : m) > S.holds(s, q.i) && S.patch(s, q.i)); },
+    build(s) { // raise the lowest tower that the ice can bear, and stop at grand enough
+      const spare = s.day >= 8 ? 4 : 14, sorted = s._site.slice().sort((a, b) => (S.stallAt(s, a)?.level || 0) - (S.stallAt(s, b)?.level || 0));
+      for (const i of sorted) { if (S.palace(s).grand >= S.grandGoal(s) + spare) return; if (S.canLay(s, i)) continue; const q = S.stallAt(s, i), w = ((q?.level || 0) + 1) * 1.5 + (q?.rime || 0) + 1.6; let g = 0; while (w > S.holds(s, i) && s.blocks > (q?.level || 0) + 1 && g++ < 3 && S.patch(s, i)); if (w <= S.holds(s, i)) S.lay(s, i); }
+    },
+    catcher(s) { if (s.day < 4 || !s.hands || s._catch) return; const c = [...new Set(s._site.flatMap(i => S.N4[i]))].filter(j => !s._site.includes(j) && !s.at[j]).sort((a, b) => S.N4[b].filter(k => s._site.includes(k)).length - S.N4[a].filter(k => s._site.includes(k)).length); if (c.some(j => s.water[j])) { s._catch = 1; return; } if (c[0] != null) { S.saw(s, c[0]); s._catch = 1; } },
+    shore(s) { const m = { thaw: 4, warm: 2.2, mild: 1.4 }[s.weather[s.day - 1]] || 0.8; for (const q of Object.values(s.stalls)) if (q.type === 'tower') while (s.blocks > 0 && S.stallWeight(s, q) + 1.2 + (S.strawed(s, q.i) ? 0.5 : m) > S.holds(s, q.i) && S.patch(s, q.i)); },
     build(s) { for (const i of s._site.slice().sort((a, b) => (S.stallAt(s, a)?.level || 0) - (S.stallAt(s, b)?.level || 0))) { while (!S.canLay(s, i) && (S.stallAt(s, i)?.level || 0) < 5) { const q = S.stallAt(s, i); const w = ((q?.level || 0) + 1) * 1.5 + 1.5; if (w > S.holds(s, i)) { if (s.blocks > 1 && !S.canPatch(s, i)) { S.patch(s, i); continue; } break; } S.lay(s, i); } } },
     during(s, run) { live(s, run, this); } },
   floe: { gold: 1, keep: () => 0, want: (s, t) => ['bridge', 'rink', 'carver', 'fiddler', 'hut', 'seer', 'brazier'].includes(t), bonus: () => 3,
