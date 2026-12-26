@@ -56,9 +56,9 @@ export class Board {
   }
   waterY(v, level) { return OY + v.r * TH - (level - .35) * HP }
   // Shows where a tide would reach, without wetting anything.
-  forecast(w, alpha = .42) {
+  forecast(w) {
     this.streams = w
-    this.tiles.forEach((v, i) => { this.scene.tweens.killTweensOf(v.water); const on = w?.wet[i]; v.water.setAlpha(on ? alpha : 0); if (on) v.water.setY(this.waterY(v, w.level)); v.b.clearTint(); v.folk.setDepth(v.r * 10 + 8) })
+    this.tiles.forEach((v, i) => { this.scene.tweens.killTweensOf(v.water); const on = w?.wet[i]; v.water.setAlpha(on ? Math.min(.72, .36 + (w.level - this.s.tiles[i].h) * .07) : 0); if (on) v.water.setY(this.waterY(v, w.level)) })
   }
   flood(w, speed) {
     this.streams = w

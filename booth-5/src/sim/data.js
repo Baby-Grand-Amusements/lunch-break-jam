@@ -4,6 +4,7 @@ export const RIP = 8          // a stream this strong sweeps seafolk away
 export const BELL_AT = 5      // current needed to ring a drowned bell
 export const WALL_H = 2
 export const HOME_CAP = 4
+export const BASE_WOOD = 1
 export const TIDES = 12
 export const COST = { wall: 2, dig: 1, extra: 3, reroll: 1 }
 

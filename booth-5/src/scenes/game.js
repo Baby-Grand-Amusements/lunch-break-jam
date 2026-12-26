@@ -62,7 +62,7 @@ export class Game extends Phaser.Scene {
     add(icon(this, 594, 27, 'town', 28)); add(icon(this, 594, 65, 'sea', 28))
     this.mt = [27, 65].map(y => add(text(this, 612, y - 16, '', 21, C.cream, { weight: '700' })))
     this.md = [27, 65].map(y => add(text(this, 846, y - 16, '', 19, C.amber, { weight: '700', ox: 1 })))
-    add(icon(this, PX + 18, 34, 'wood', 32)); this.woodT = add(text(this, PX + 42, 14, '', 30, C.cream, { head: true })); this.woodD = add(text(this, PX + 90, 23, '', 18, C.amber, { weight: '700' }))
+    add(icon(this, PX + 18, 34, 'wood', 32)); this.woodT = add(text(this, PX + 42, 15, '', 30, C.cream, { weight: '700' })); this.woodD = add(text(this, PX + 90, 23, '', 18, C.amber, { weight: '700' }))
     this.muteB = add(button(this, W - 104, 14, 40, 40, '', () => this.mute(), { icon: save.muted ? 'mute' : 'sound', ghost: true }))
     add(button(this, W - 56, 14, 40, 40, '', () => this.pause(), { icon: 'pause', ghost: true }))
     this.cards = [0, 1, 2].map(k => {
@@ -143,7 +143,7 @@ export class Game extends Phaser.Scene {
     if (err) { this.note = err; sfx.bad(); return this.refresh() }
     this.s = next; this.undoStack = []; this.sel = null; sfx.place(); this.keep(); this.refresh(); this.dealIn()
   }
-  dealIn() { this.cards.forEach((c, k) => { if (!this.s.offer[k]) return; c.c.x = PX + 60; c.c.alpha = 0; this.tweens.add({ targets: c.c, x: PX, alpha: 1, delay: k * 70, duration: 260, ease: 'Back.Out' }) }) }
+  dealIn() { this.cards.forEach((c, k) => { if (!this.s.offer[k]) return; c.c.x = PX + 40; c.c.alpha = .05; this.tweens.add({ targets: c.c, x: PX, alpha: 1, delay: k * 70, duration: 260, ease: 'Back.Out' }) }) }
 
   // Rebuilds everything on screen from the state, plus whatever the player is pointing at.
   refresh() {
@@ -152,12 +152,14 @@ export class Game extends Phaser.Scene {
     if (this.sel && this.tile >= 0) { const c = S.clone(s); err = this.apply(c, this.tile); if (!err) view = c }
     const after = S.clone(view), res = S.tide(after), w = this.w = res.w
     this.board.setState(view)
-    const peekW = this.peek >= 0 && this.peek !== s.t ? S.water(view, S.levelAt(s, this.peek)) : null
+    let look = res, peekW = null
+    if (this.peek >= 0 && this.peek !== s.t) { const f = S.clone(view), level = S.levelAt(s, this.peek); f.t = this.peek; f.returning = []; look = S.tide(f, level); peekW = look.w }
+    const lw = look.w
     this.board.forecast(peekW || w)
     // The routes goods will take, drawn before you commit to anything.
-    this.board.routes = peekW ? [] : res.ev.filter(e => e.kind === 'ride').map((e, n) => {
-      const off = e.good === 'fish' ? -5 : 6, pts = e.path.map(i => { const p = this.board.at(i, w); return { x: p.x + off, y: p.y + off * .6 } })
-      if (e.via >= 0) pts.push(this.board.at(e.via, w)); if (e.to >= 0 && e.to !== e.path.at(-1)) pts.push(this.board.at(e.to, w))
+    this.board.routes = look.ev.filter(e => e.kind === 'ride').map((e, n) => {
+      const off = e.good === 'fish' ? -5 : 6, pts = e.path.map(i => { const p = this.board.at(i, lw); return { x: p.x + off, y: p.y + off * .6 } })
+      if (e.via >= 0) pts.push(this.board.at(e.via, lw)); if (e.to >= 0 && e.to !== e.path.at(-1)) pts.push(this.board.at(e.to, lw))
       return { pts, color: e.good === 'fish' ? C.amber : e.black ? C.ink : C.pearl, end: e.to >= 0, width: 3.5 }
     })
     this.chips.forEach(c => c.destroy()); this.chips = []
@@ -176,7 +178,7 @@ export class Game extends Phaser.Scene {
       if (view.tiles[this.tile].b) for (const j of S.NB[this.tile]) box(j, C.cream, .55, 2)
       box(this.tile, err ? C.red : C.amber, 1, 4)
     }
-    this.drawShoals(view)
+    this.drawShoals(view, peekW ? this.peek : s.t, lw)
     // Right-hand panel
     const active = this.sel?.kind === 'card' && this.tile >= 0 && !err ? (w.wet[this.tile] ? 'wet' : 'dry') : null
     this.cards.forEach((c, k) => { const me = this.sel?.kind === 'card' && this.sel.slot === k; c.show(s.offer[k], { picked: me, active: me ? active : null, key: String(k + 1) }) })
@@ -216,15 +218,15 @@ export class Game extends Phaser.Scene {
       const n = s.shoals[t].length; this.almFish[t].setText(past ? '' : '\u2022'.repeat(n))
     }
   }
-  drawShoals(view) {
-    this.shoals.removeAll(true); this.fishAt = []
-    const n = {}, cols = this.s.shoals[this.s.t]?.slice() || []
-    view.tiles.forEach((t, i) => { if (t.b?.type === 'lighthouse' && !this.w.wet[i]) cols.push(i % COLS) })
+  drawShoals(view, t, w) {
+    this.shoals.removeAll(true); 
+    const n = {}, cols = (this.s.shoals[t] || []).slice()
+    view.tiles.forEach((q, i) => { if (q.b?.type === 'lighthouse' && !w.wet[i]) cols.push(i % COLS) })
     for (const c of cols) { const k = n[c] = (n[c] ?? -1) + 1, f = this.add.image(colX(c) + (k % 2 ? 22 : -4) * (k ? 1 : 0), OY + ROWS * TH + 24 + k * 8, 'i_fish').setScale(.62).setAngle(-90); f.base = f.y; this.shoals.add(f) }
   }
   hint(peekW, view) {
     const s = this.s, t = s.t
-    if (peekW) return `Tide ${this.peek + 1} will rise to ${peekW.level}. This is how far it would reach today.`
+    if (peekW) return `Tide ${this.peek + 1} will rise to ${peekW.level}. This is where it would go if it came in now.`
     if (this.sel?.kind === 'wall') return 'A wall stands 2 higher than the ground. Watch the stream change before you click.'
     if (this.sel?.kind === 'dig') return 'Dig ground 1 lower, or knock down a wall. Water prefers the low way.'
     if (s.first) {
@@ -307,7 +309,8 @@ export class Game extends Phaser.Scene {
         if (hit) { add(hit.i, hit.kind === 'feed' ? 'town' : 'sea', hit.n); hit.kind === 'feed' ? sfx.town() : sfx.sea(); this.bounce(hit.i); this.burst(p, hit.kind === 'feed' ? C.amber : C.pearl) }
         else if (e.end === 'oyster') { this.bounce(e.to); this.burst(p, C.pearl); sfx.click() }
         else if (e.end === 'called') this.ring({ x: p.x, y: p.y }, C.amber)
-        else if (e.end === 'stray' || e.end === 'sea') { gain(1); this.float(p, '+1 wood', C.cream); sfx.wood() }
+        else if (e.end === 'stray') this.fly('i_fish', p, { x: p.x, y: p.y + 40 }, 500, 0)
+        else if (e.end === 'sea') { gain(1); this.float(p, '+1 wood', C.cream); sfx.wood() }
       }
       if (e.path.length === 1 && pts.length === 1) { this.time.delayedCall(d / this.speed, done) } else this.time.delayedCall(Math.max(1, d / this.speed), () => run(1))
     }
@@ -326,7 +329,7 @@ export class Game extends Phaser.Scene {
     const c = this.overlay = this.dim(), x = W / 2 - 170; c.add(panel(this, x - 40, 130, 420, 460, C.deep, 18)); c.add(text(this, W / 2, 158, 'Paused', 44, C.cream, { head: true, ox: .5 }))
     const b = (y, l, f, o) => c.add(button(this, x, y, 340, 50, l, () => { sfx.click(); f() }, { size: 21, head: true, ...o }))
     b(236, 'Keep going', () => this.unpause(), { fill: C.amber })
-    b(300, 'Start this shore again', () => this.again()); b(364, 'Leave for the title', () => this.leave('Title'))
+    b(300, 'Start this shore again', () => this.again()); b(364, 'Save and leave', () => this.leave('Title'))
     c.add(text(this, W / 2, 440, '1 2 3 pick a building     W wall     D dig\nZ undo     R new driftage     Space tide\nArrows and Enter place     M sound', 18, C.blue, { ox: .5, align: 'center', lead: 6 }))
     c.add(text(this, W / 2, 546, 'Your run is saved after every move.', 17, 0x7fa6aa, { ox: .5 }))
   }
@@ -336,7 +339,7 @@ export class Game extends Phaser.Scene {
   finish() {
     this.mode = 'over'
     const s = this.s, n = S.count(s), e = S.ending(s), won = e !== 'lost', fresh = save.runs < UNLOCKS.length ? UNLOCKS[save.runs] : null, newEnd = won && !save.endings[e]
-    save.runs++; if (won) { save.endings[e] = (save.endings[e] || 0) + 1; if (s.mark >= save.markMax) save.markMax = Math.min(5, s.mark + 1) }
+    save.runs++; if (won) { save.endings[e] = (save.endings[e] || 0) + 1; if (s.mark >= save.markMax) save.markMax = save.mark = Math.min(5, s.mark + 1) }
     save.best.town = Math.max(save.best.town, n.town); save.best.sea = Math.max(save.best.sea, n.sea); save.run = null; store()
     const T = {
       shore: ['You held the shore', 'The spring tide breaks on your walls and turns back. Behind them, every lamp is lit.'],
@@ -348,7 +351,7 @@ export class Game extends Phaser.Scene {
     const c = this.overlay = this.dim(), x = W / 2 - 330; c.alpha = 0; this.tweens.add({ targets: c, alpha: 1, duration: 500 })
     c.add(panel(this, x, 70, 660, 580, C.deep, 20))
     c.add(text(this, W / 2, 96, T[0], 56, won ? C.amber : C.cream, { head: true, ox: .5 })); c.add(text(this, W / 2, 172, T[1], 21, C.blue, { ox: .5, align: 'center', wrap: 540, lead: 3 }))
-    ;[['town', n.town, s.goal.town, 'townsfolk'], ['sea', n.sea, s.goal.sea, 'seafolk']].forEach(([k, v, g, l], j) => { const cx = W / 2 - 130 + j * 260; c.add(icon(this, cx - 62, 276, k, 52)); c.add(text(this, cx - 28, 240, String(v), 54, C.cream, { head: true })); c.add(text(this, cx - 28, 300, `${l}, of ${g}`, 18, C.blue)) })
+    ;[['town', n.town, s.goal.town, 'townsfolk'], ['sea', n.sea, s.goal.sea, 'seafolk']].forEach(([k, v, g, l], j) => { const cx = W / 2 - 130 + j * 260; c.add(icon(this, cx - 62, 276, k, 52)); c.add(text(this, cx - 28, 236, String(v), 52, C.cream, { weight: '700' })); c.add(text(this, cx - 28, 300, `${l}, of ${g}`, 18, C.blue)) })
     const q = s.stats, facts = [q.turned && `${q.turned} townsfolk took to the water`, q.swept && `${q.swept} swept off by rips`, q.lost && `${q.lost} left for want of a home`, `${q.fish} fish landed, ${q.pearls} pearls taken in`].filter(Boolean).slice(0, 3)
     c.add(text(this, W / 2, 340, facts.join('\n'), 18, C.cream, { ox: .5, align: 'center', lead: 3 }))
     let y = 432
