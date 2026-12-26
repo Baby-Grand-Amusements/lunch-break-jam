@@ -10,7 +10,8 @@ Every lodger makes some, likes some, hates some and has one habit.
 - What a lodger likes cancels what they hate. What is left over wakes them and raises their temper; at half temper they bang on the wall (a Thump), at full they walk out.
 - Sleepers stir by themselves after about two to three hours. Cocoa in bed gives a deep sleep that lasts five.
 - **Hush:** 9 beds filled, everybody asleep at 6am.
-- **The Chorus:** link all four types in earshot with 4 lodgers who are not annoyed, then count them in. Three verses need 4, 6 and 8 parts. Taps, lamps, trains and rain count as parts. Members stop minding each other and get one louder, which is also how the Song upsets everyone outside it. Bangs from outsiders knock it back.
+- **The Chorus:** link all four types in earshot with 4 lodgers who are not annoyed, then count them in. Verse one needs 4 parts, verse two 6, verse three two of every kind. Nobody new takes a room while they sing, so when to count in is the decision. Taps, lamps, trains and rain count as parts. Members stop minding each other and get one louder, which is also how the Song upsets everyone outside it. Bangs from outsiders knock it back.
+- From four o'clock every room says who will stir before six, or why somebody is still up.
 - **Lose:** three walk out. Dawn with neither win is an ordinary night.
 - Tools: who gets in, where they sleep (one slow lift, moving wakes them), valves, cups (cocoa or coffee).
 - Street and weather noises are on the timeline from the start.

@@ -172,27 +172,38 @@ export function partHelp(s, type) {
   const d = s.door?.ids.find(id => [LODGERS[id].awake, LODGERS[id].asleep].some(n => n?.[0] == type)); if (d) return { text: `${name(d)}, at the door, could` }
   return { text: 'Nobody here makes one' }
 }
+// ... and where a second one could come from
+function secondHelp(s, type, inn) {
+  const has = new Set(inn.map(x => x.key))
+  for (const l of s.lodgers) { const L = LODGERS[l.id]; if (has.has(l.id) || l.room == null) continue
+    if (l.asleep && L.awake?.[0] == type) return `${L.short} would, if awake`
+    if ((l.asleep ? L.asleep : L.awake)?.[0] == type) return l.net > 0 ? `${L.short} is too annoyed` : `${L.short} is out of earshot` }
+  const f = s.sources.find(x => x.type == type && !x.lodger && !x.bang && !has.has(x.key)); if (f) return `${sourceName(s, f)} is out of earshot`
+  const e = s.events.find(e => e.start > s.t && S.evInfo(e).type == type); if (e) return `${S.evInfo(e).name.toLowerCase()} at ${S.clock(e.start)}`
+  return 'nobody else here makes one'
+}
+const tick = (x, y, c) => { g.strokeStyle = c; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 4.5); g.lineTo(x + 11, y - 5); g.stroke() }
 function songPanel(s, app, y, h) {
   box(PX, y, PW, h, PANEL, 10, s.songOn ? GOLD : '#584573')
-  title('The Chorus', PX + 14, y + 19, 18, GOLD); const n = s.best ? s.best.keys.length : 0, need = S.partsNeeded(s)
-  text(s.singing ? (s.stalled ? `Holding: verse ${S.verse(s) + 1} needs ${need} parts, you have ${n}` : `Verse ${S.verse(s) + 1} of 3, ${n} parts`) : s.ready ? 'All four linked. Count them in!' : 'Link one of each, in earshot', PX + PW - 12, y + 20, 14.5, s.stalled ? '#ffb37a' : s.ready ? GOLD : SOFT, { align: 'right', style: '700' })
+  title('The Chorus', PX + 14, y + 19, 18, GOLD); const n = s.best ? s.best.keys.length : 0, need = S.partsNeeded(s), short = S.partsShort(s), v3 = s.singing && S.verse(s) == 2
+  text(s.singing ? (s.stalled ? short.length ? `Holding: needs another ${short.map(t => TYPE[t].part).join(', ')}` : `Holding: verse ${S.verse(s) + 1} needs ${need} parts, you have ${n}` : `Verse ${S.verse(s) + 1} of 3, ${n} parts`) : s.ready ? 'All four linked. Now, or wait?' : 'Link one of each, in earshot', PX + PW - 12, y + 20, 14.5, s.singing && s.stalled ? '#ffb37a' : s.ready ? GOLD : SOFT, { align: 'right', style: '700' })
   TYPES.forEach((t, i) => {
     const p = partHelp(s, t), yy = y + 47 + i * 23
     box(PX + 10, yy - 11, PW - 20, 21, p.ok ? '#4d4030' : '#221832', 6); icon(t, PX + 23, yy, 7, p.ok ? TYPE[t].color : '#6f5f86'); text(TYPE[t].part, PX + 38, yy, 15, p.ok ? TYPE[t].color : '#a897bd', { style: '700' })
-    text(p.text, PX + 96, yy, 14.5, p.ok ? PALE : '#b9aac8', { max: PW - 130, style: p.ok ? '700' : '500' }); if (p.ok) { g.strokeStyle = GOLD; g.lineWidth = 2.6; g.beginPath(); g.moveTo(PX + PW - 27, yy); g.lineTo(PX + PW - 23, yy + 4.5); g.lineTo(PX + PW - 16, yy - 5); g.stroke() }
+    const two = S.partCount(s, t) > 1, more = v3 && p.ok && !two; text(more ? `${p.text}. Another: ${secondHelp(s, t, p.who)}` : p.text, PX + 96, yy, 14.5, more ? '#ffb37a' : p.ok ? PALE : '#b9aac8', { max: PW - 148, style: p.ok ? '700' : '500' }); if (p.ok) { tick(PX + PW - 43, yy, GOLD); tick(PX + PW - 27, yy, two ? GOLD : more ? '#ffb37a55' : '#6f5f66') }
   })
   const by = y + h - 33, bw = 234; box(PX + 10, by, bw, 13, '#0d0817', 6); if (s.song > .5) box(PX + 10, by, Math.max(12, bw * s.song / 100), 13, s.songOn ? GOLD : '#a58b3a', 6)
-  for (let i = 0; i < 3; i++) { if (i) { g.fillStyle = PALE; g.fillRect(PX + 10 + bw * i / 3 - 1, by - 2, 2, 17) } text(`${S.TUNE.verses[i]} parts`, PX + 10 + bw * (i + .5) / 3, by + 22, 13.5, S.verse(s) == i && s.singing ? GOLD : '#a897bd', { align: 'center', style: '700' }) }
+  for (let i = 0; i < 3; i++) { if (i) { g.fillStyle = PALE; g.fillRect(PX + 10 + bw * i / 3 - 1, by - 2, 2, 17) } text(i == 2 ? 'two of each' : `${S.TUNE.verses[i]} parts`, PX + 10 + bw * (i + .5) / 3, by + 22, 13.5, S.verse(s) == i && s.singing ? GOLD : '#a897bd', { align: 'center', style: '700' }) }
   const pulse = s.ready && !s.singing
   button('count', PX + PW - 134, y + h - 38, 124, 30, s.singing ? 'Stop the Song' : 'Count them in', { on: s.singing || s.ready, hot: pulse && Math.sin(performance.now() / 160) > -.4, size: 15 })
-  if (over(PX, y, PW, 30)) app.tip = { x: PX + 180, y: y + 32, lines: ['Four kinds of noise, at least four lodgers, all in earshot of each other', 'and none of them annoyed. The Song makes everyone in it one louder.'] }
+  if (over(PX, y, PW, 30)) app.tip = { x: PX + 180, y: y + 32, lines: ['Four kinds of noise, at least four lodgers, all in earshot of each other', 'and none of them annoyed. The last verse needs two of every kind.', 'Singing makes them all one louder, and nobody new takes a room meanwhile.'] }
 }
-const stirs = s => s.lodgers.filter(l => l.asleep && l.stir < NIGHT && l.id != 'echo' && !l.novel).length
+const stirs = s => s.lodgers.filter(l => S.stirsBeforeSix(s, l)).length
 function hushPanel(s, app, y, h) {
   box(PX, y, PW, h, PANEL, 10, '#584573'); title('Hush', PX + 14, y + 19, 18, BLUE); const q = S.hush(s), B = S.TUNE.beds
   text(q.n < B ? `${B - q.n} more bed${B - q.n > 1 ? 's' : ''} to fill. ${q.asleep} asleep.` : q.ok ? stirs(s) ? `All asleep, but ${stirs(s)} will stir before six` : 'All asleep. Hold it until six.' : `Beds filled. ${q.n - q.asleep} still awake.`, PX + PW - 12, y + 20, 14.5, q.ok ? BLUE : SOFT, { align: 'right', style: '700' })
   const n = Math.max(B, q.n), list = [...s.lodgers].sort((a, b) => b.asleep - a.asleep)
-  for (let i = 0; i < 10; i++) { const x = PX + 28 + i * 36.5, l = list[i]; if (i >= n && !l) { continue } g.globalAlpha = l ? 1 : .35; box(x - 14, y + 33, 28, 24, l ? l.asleep ? '#2c4170' : '#6b4a2c' : '#170f22', 6); if (l) l.asleep ? (icon('moon', x, y + 45, 7.5, BLUE), l.stir < NIGHT && !l.novel && s.t > 270 && (g.fillStyle = '#ffb37a', g.beginPath(), g.arc(x + 9, y + 38, 3.6, 0, 7), g.fill())) : (g.fillStyle = '#ffcf6b', g.beginPath(), g.arc(x, y + 45, 6, 0, 7), g.fill()); g.globalAlpha = 1 }
+  for (let i = 0; i < 10; i++) { const x = PX + 28 + i * 36.5, l = list[i]; if (i >= n && !l) { continue } g.globalAlpha = l ? 1 : .35; box(x - 14, y + 33, 28, 24, l ? l.asleep ? '#2c4170' : '#6b4a2c' : '#170f22', 6); if (l) l.asleep ? (icon('moon', x, y + 45, 7.5, BLUE), l.stir < NIGHT && !l.novel && s.t > 270 && (g.fillStyle = '#ffb37a', g.beginPath(), g.arc(x + 9, y + 38, 5, 0, 7), g.fill())) : (g.fillStyle = '#ffcf6b', g.beginPath(), g.arc(x, y + 45, 6, 0, 7), g.fill()); g.globalAlpha = 1 }
 }
 function footer(s, app) {
   const y = 650
@@ -207,9 +218,10 @@ const LOGS = {
   sleep: (e, n) => [`${n} fell asleep`, BLUE], bang: (e, n, b) => [`${n} banged on the wall at ${b || 'everybody'}`, '#ff9a6b'],
   storm: (e, n, b) => [e.love ? `${n} left with ${b}` : `${n} stormed out because of ${b || 'the racket'}`, RED],
   in: (e, n) => [`${n} took room ${S.roomNo(e.room)}`, PALE], walk: (e, n) => [`${n} sleepwalked into ${S.roomNo(e.room)}`, BLUE],
+  passed: (e, n) => [`${e.other ? `${n} and ${name(e.other)}` : n} heard the singing and walked on`, '#ffb37a'],
   gaveup: (e, n) => [`${n} and ${name(e.other)} gave up waiting`, SOFT], refuse: (e, n) => [`You sent ${n} and ${name(e.other)} away`, SOFT],
   love: (e, n, b) => [`${n} and ${b} are sweethearts`, '#ff8fb0'], secret: e => [`Secret found: ${SECRETS[e.secret].name}`, GOLD], song: () => ['You counted them in. The Song is on!', GOLD],
-  broke: () => ['The Song fell apart', RED], hushnow: () => ['You stopped the Song', SOFT], verse: e => [`Verse ${e.n}. It needs ${e.need} parts now`, GOLD], highnote: (e, n) => [e.count ? `${n} hit the high note` : `${n} hit the high note. Nobody minded`, GOLD],
+  broke: () => ['The Song fell apart', RED], hushnow: () => ['You stopped the Song', SOFT], verse: e => [e.n == 3 ? 'Last verse. It needs two of every part' : `Verse ${e.n}. It needs ${e.need} parts now`, GOLD], highnote: (e, n) => [e.count ? `${n} hit the high note` : `${n} hit the high note. Nobody minded`, GOLD],
   cocoa: (e, n) => [`Cocoa for ${n}`, '#ffcf8a'], coffee: (e, n) => [`Coffee for ${n}`, '#ffcf8a'], gone: (e, n) => ['The Echo faded away, content', BLUE],
 }
 const byName = (s, e) => !e.by ? '' : LODGERS[e.by] ? name(e.by) : e.by == 'fixture' ? 'the ' + FIXTURES[e.type].toLowerCase() : 'the ' + (S.evInfo({ id: e.by })?.name || e.by).toLowerCase()
@@ -232,8 +244,55 @@ function tipBox(t) {
   const w = Math.max(...t.lines.map(l => width(l, 15, '500'))) + 24, h = t.lines.length * 18 + 14, x = Math.min(1272 - w, Math.max(8, t.x - w / 2)), y = Math.min(714 - h, t.y)
   box(x, y, w, h, '#fff3d6', 7, '#150e20'); t.lines.forEach((l, i) => text(l, x + 12, y + 16 + i * 18, 15, INKY))
 }
+// From four o'clock: who will not make it to six as things stand, and why, on the room itself
+export function lateSign(s, l) {
+  if (s.t < 360 || s.over || s.songOn || l.room == null || l.id == 'echo') return null
+  if (l.asleep) return S.stirsBeforeSix(s, l) ? ['moon', `Stirs at ${S.clock(l.stir)}`, '#ffb37a'] : null
+  const y = S.awakeBecause(s, l)
+  if (y == 'dough') return ['door', 'Baking until 5:00', GOLD]
+  if (y == 'coffee') return ['cup', `Coffee until ${S.clock(s.t + l.coffee)}`, GOLD]
+  if (y) return [{ noise: 'hate', needs: 'like', inspired: 'thump', duty: 'like' }[y], { noise: `Kept up by ${{ thump: 'a Thump', rumble: 'a Rumble', hum: 'a Hum', tune: 'a Tune' }[l.worst?.type] || 'noise'}`, needs: 'Needs a noise they like', inspired: 'Hears two kinds: inspired', duty: 'Waits for the neighbors' }[y], RED]
+  const at = S.offAt(s, l); return at < NIGHT ? ['moon', `Asleep by ${S.clock(at)}`, BLUE] : ['cup', 'Too late without cocoa', '#ffb37a']
+}
+function lateSigns(s, app) {
+  for (const l of s.lodgers) {
+    const q = lateSign(s, l); if (!q || app.carry) continue
+    const [ic, t, c] = q, w = Math.min(A.RW - 12, width(t, 14, '700') + 32), x = A.roomX(l.room) + (A.RW - w) / 2, y = A.roomY(l.room) + A.RH - 24, soon = l.asleep && l.stir - s.t < 20
+    box(x, y, w, 20, soon && Math.sin(performance.now() / 130) > 0 ? '#6b3a1a' : '#1d1430', 10, c); icon(ic, x + 13, y + 10, 6, c); text(t, x + 24, y + 10.5, 14, c, { style: '700', max: w - 30 })
+  }
+}
+// What the rest of the night has in store, soonest first
+function comingUp(s) {
+  const o = [], here = s.lodgers.filter(l => l.room != null && l.id != 'echo'), nx = S.TUNE.arrivals[s.nextArrival + 1]
+  if (nx) o.push([nx, 'door', s.singing ? 'Two more, if the singing stops' : 'Two more at the door', GOLD])
+  for (const e of s.events) if (e.start > s.t) {
+    const i = S.evInfo(e), who = here.filter(l => i.rooms.includes(l.room) && LODGERS[l.id].hates.includes(i.type)).map(l => name(l.id))
+    o.push([e.start, i.type, `${i.name}, ${i.where}`, TYPE[i.type].color, who.length ? `${who.length > 2 ? `${who.slice(0, 2).join(', ')} and ${who.length - 2} more` : who.join(' and ')} would hate it there` : null])
+  }
+  const t = S.get(s, 'tomas'); if (t) { if (s.t < 300) o.push([300, 'thump', 'Tomas gets up to bake', PALE]); else if (s.t < 420) o.push([420, 'like', 'Tomas is done baking', PALE]) }
+  const l = here.filter(l => S.stirsBeforeSix(s, l)).sort((a, b) => a.stir - b.stir)[0]; if (l) o.push([l.stir, 'moon', `${name(l.id)} stirs`, BLUE])
+  o.push([NIGHT, 'moon', 'Morning', SOFT])
+  return o.sort((a, b) => a[0] - b[0])
+}
+function deskPanel(s, y) {
+  title('Coming up', PX + 14, y + 22, 19); if (s.trips.length) text('The lift is busy', PX + PW - 14, y + 22, 14.5, SOFT, { align: 'right' })
+  let yy = y + 50
+  for (const [t, ic, what, c, sub] of comingUp(s)) {
+    if (yy + (sub ? 17 : 0) > y + 226) break
+    text(S.clock(t), PX + 52, yy, 15, SOFT, { align: 'right', style: '700' }); icon(ic, PX + 70, yy, 6.5, c); text(what, PX + 84, yy, 15.5, c, { style: '700', max: PW - 96 })
+    if (sub) { yy += 17; text(sub, PX + 84, yy, 14, '#ffb37a', { max: PW - 96 }) } yy += 24
+  }
+  g.fillStyle = '#4c3a68'; g.fillRect(PX + 14, y + 238, PW - 28, 1); TYPES.forEach((t, i) => { icon(t, PX + 24 + i * 92, y + 257, 7); text(TYPE[t].name, PX + 37 + i * 92, y + 257, 15, TYPE[t].color, { style: '700' }) })
+}
+// The last few seconds of a night that went right, before the card
+export const SCENE = { hush: 6.4, chorus: 6.8 }
+export function sceneCaption(s, app) {
+  const a = Math.min(1, Math.max(0, app.endT - 1.2)); if (!a) return
+  g.globalAlpha = a; box(340, 656, 600, 48, 'rgba(29,20,48,.88)', 14, s.over == 'hush' ? BLUE : GOLD); g.globalAlpha = 1
+  if (a > .6) title(s.over == 'hush' ? "Six o'clock, and not a creature stirring" : 'The whole street is listening', 640, 681, 23, s.over == 'hush' ? BLUE : GOLD, 'center')
+}
 export function night(s, app) {
-  nameTags(s, app)
+  nameTags(s, app); lateSigns(s, app)
   if (app.carry && app.preview) for (const o of app.preview.out) { const x = A.roomX(o.room) + 112, y = A.roomY(o.room) + 62; if (o.op) { box(x - 15, y - 15, 30, 30, o.op > 0 ? '#173c33' : '#4a1626', 15, o.op > 0 ? GREEN : RED); icon(o.op > 0 ? 'like' : 'hate', x, y, 9, o.op > 0 ? GREEN : RED) } }
   if (app.nope) { const x = A.roomX(app.nope.room) + 86, y = A.roomY(app.nope.room) + 60; box(x - 42, y - 14, 84, 28, '#4a1626', 14, RED); text('Taken', x, y, 16, RED, { align: 'center', style: '700' }) }
   s.pipes.forEach((p, i) => { const v = valvePos(p, i); buttons.push({ id: 'valve' + i, x: v.x - 20, y: v.y - 20, w: 40, h: 40, valve: i }) })
@@ -245,12 +304,12 @@ export function night(s, app) {
   else if (app.carry && app.preview) previewPanel(s, app, y)
   else if (look && !(s.door?.ids.includes(look))) lodgerPanel(s, app, look, y)
   else if (s.door) doorPanel(s, app, y, h)
-  else { title('All quiet at the desk', PX + 14, y + 24, 19); wrap(s.trips.length ? 'The lift is busy. It carries one at a time.' : 'Point at anyone in the house to hear what they hear. Drag them to another room, or on top of somebody to swap.', PX + 14, y + 54, PW - 28, 16, SOFT); let yy = y + 128; text('The four noises', PX + 14, yy, 15, PALE, { style: '700' }); yy += 24; TYPES.forEach((t, i) => { icon(t, PX + 26 + (i % 2) * 180, yy + (i / 2 | 0) * 26, 8); text(`${TYPE[t].name}, the ${TYPE[t].part.toLowerCase()}`, PX + 42 + (i % 2) * 180, yy + (i / 2 | 0) * 26, 16, TYPE[t].color, { style: '700' }) }); const nx = S.TUNE.arrivals[s.nextArrival + 1]; text(nx ? `Next arrivals about ${S.clock(nx)}` : 'Nobody else is coming tonight', PX + 14, y + 252, 15, SOFT, { style: '700' }) }
+  else deskPanel(s, y)
   songPanel(s, app, 340, 184); hushPanel(s, app, 530, 66)
   // colour key and warnings live between the goals and the footer
   box(PX, 602, PW, 42, '#221832', 10, '#453459'); const w = warning(s); text(w[0], PX + PW / 2, 623, 15.5, w[1], { align: 'center', style: '700', max: PW - 20 })
   footer(s, app)
-  if (over(PX, 530, PW, 66)) app.tip = { x: PX + 190, y: 484, lines: ['Moon: asleep. Sun: awake. An orange dot means they will stir before six,', 'unless somebody pours them cocoa.'] }
+  if (over(PX, 530, PW, 66)) app.tip = { x: PX + 190, y: 484, lines: ['Moon: asleep. Sun: awake. An orange dot means they will stir before six,', 'unless somebody pours them cocoa. From four, the rooms say when.'] }
   if (app.paused && !s.over && !app.modal) { box(HX0 + 252, 66, 184, 34, GOLD, 17); text(s.t < .2 ? 'Ready when you are' : 'Paused: plan away', HX0 + 344, 83, 16, INKY, { align: 'center', style: '700' }) }
 }
 const LOBBY_Y = A.LOBBY.y
@@ -283,7 +342,7 @@ export function helpScreen(app) {
   veil(.72); box(150, 60, 980, 600, PANEL, 16, GOLD); title('House rules', 184, 100, 30, GOLD); button('close', 1006, 80, 96, 36, 'Close')
   const cols = [
     [['Noise', 'Two arcs reach next door. Three reach two rooms away. Brick walls count double. An open pipe carries sound for free.'], ['Likes and hates', 'A noise they like cancels one they hate. Left with too much of the hated kind, people wake, bang on the wall, then walk out.'], ['Tracing it', 'Point at anyone to see and hear only their noises. Zigzag lines are hated, smooth lines are liked.'], ['Pausing', 'Space stops the clock. Everything still works while it is stopped.']],
-    [['Hush', 'Fill nine beds and have everyone asleep at six. Snoring is fine. People stir after about two hours of sleep, so watch who is due. Cocoa carries them to morning.'], ['The Chorus', 'Link a Thump, a Rumble, a Hum and a Tune, with at least four lodgers, none of them annoyed. Count them in. Verse two needs six parts and verse three needs eight. Taps, lamps and the weather count.'], ['Keys', 'Space pause. 1 2 3 speed. Arrows and Enter pick up and put down. Q cocoa, E coffee. Z X V valves. C count in. M sound. R start over.']]]
+    [['Hush', 'Fill nine beds and have everyone asleep at six. Snoring is fine. People stir after about two hours of sleep, so watch who is due. Cocoa carries them to morning.'], ['The Chorus', 'Link a Thump, a Rumble, a Hum and a Tune, with at least four lodgers, none of them annoyed. Count them in. Verse two needs six parts, verse three two of every kind. Taps, lamps and weather count. Nobody new takes a room while they sing.'], ['Keys', 'Space pause. 1 2 3 speed. Arrows and Enter pick up and put down. Q cocoa, E coffee. Z X V valves. C count in. M sound. R start over.']]]
   box(184, 508, 912, 124, '#221832', 12); const EX = { thump: 'Barks, typing, bread, walls being banged', rumble: 'Snoring, cellos, skittles, trains', hum: 'Chants, machines, knitters, rain', tune: 'Trombones, babies, sleep-singing, cats' }
   TYPES.forEach((t, i) => { const x = 204 + i * 226; icon(t, x + 12, 538, 12); title(TYPE[t].name, x + 34, 538, 19, TYPE[t].color); text(`${TYPE[t].part} in the Song`, x, 566, 15, PALE, { style: '700' }); wrap(EX[t], x, 588, 200, 15, SOFT, { lh: 17 }) })
   cols.forEach((c, i) => { let y = 152; for (const [h, t] of c) { title(h, 184 + i * 466, y, 19, PALE); y = wrap(t, 184 + i * 466, y + 26, 440, 17, '#e6d8ee', { lh: 21 }) + 22 } })
@@ -298,7 +357,7 @@ export function menuScreen(app) {
   ;[['close', 'Back to the night'], ['restart', 'Start this house over'], ['new', 'Open a new house'], ['help', 'House rules'], ['title', 'Save and leave']].forEach(([id, t], i) => button(id, 500, 244 + i * 52, 280, 42, t, { size: 17, hot: !i }))
 }
 export function endScreen(s, app) {
-  veil(Math.min(.74, app.endT * .6)); if (app.endT < .9) return
+  const t = app.endT - (SCENE[s.over] || 0), scene = SCENE[s.over]; veil(Math.min(scene ? .45 : .74, t * .6)); if (t < (scene ? .3 : .9)) return
   const win = s.over == 'hush' || s.over == 'chorus', col = s.over == 'hush' ? BLUE : s.over == 'chorus' ? GOLD : SOFT
   box(300, 84, 680, 552, PANEL, 18, col)
   title({ hush: 'Hush', chorus: 'The Chorus', dawn: 'An ordinary night', lost: 'Three out the door' }[s.over], 640, 134, 42, col, 'center')
@@ -312,7 +371,8 @@ export function endScreen(s, app) {
   let y = win ? 344 : 252; const news = []
   for (const k of app.fresh.unlocked) news.push(['door', `${LODGERS[k].name} can now turn up at your door`, GREEN])
   for (const k of app.fresh.secrets) news.push(['lock', `Secret found: ${SECRETS[k].name}`, GOLD])
-  for (const [ic, t, c] of news.slice(0, 4)) { box(360, y - 13, 560, 28, PANEL2, 8); icon(ic, 380, y + 1, 7, c); text(t, 398, y + 1, 16.5, c, { style: '700' }); y += 34 }
+  const two = news.length > 5, w = two ? 296 : 560 // all of them, in two columns when there are many
+  news.forEach(([ic, t, c], i) => { const x = two ? 338 + i % 2 * 308 : 360; box(x, y - 13, w, 28, PANEL2, 8); icon(ic, x + 18, y + 1, 7, c); text(t, x + 34, y + 1, two ? 15 : 16.5, c, { style: '700', max: w - 42 }); if (!two || i % 2 || i == news.length - 1) y += 34 })
   if (!news.length || !win) { const ev = s.log.filter(e => ['storm', 'bang', 'wake', 'love', 'song'].includes(e.kind)).slice(-Math.max(3, 6 - news.length)); y += 6; text('How it went', 640, y, 15, SOFT, { align: 'center', style: '700' }); y += 24; for (const e of ev) { if (y > 512) break; const [t, c] = logText(s, e); text(`${S.clock(e.t)}  ${t}`, 640, y, 16, c, { align: 'center' }); y += 22 } }
   button('new', 340, 548, 190, 48, 'New house', { hot: true, size: 18 }); button('restart', 545, 548, 190, 48, 'Same house again', { size: 17 }); button('book', 750, 548, 190, 48, 'Guest book', { size: 17 })
   text(app.toNext || '', 640, 617, 15, SOFT, { align: 'center' })

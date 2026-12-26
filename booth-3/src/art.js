@@ -274,6 +274,22 @@ export function paintSky(s) {
   for (const [layer, col, base] of [[0, '#1a2f4e', 560], [1, '#142440', 610]]) for (let x = -20; x < 1280;) { const w = 46 + r() * 70, t = base - 90 - r() * (170 - layer * 60); g.fillStyle = col; g.fillRect(x, t, w, 400); if (r() > .5) { g.beginPath(); g.moveTo(x - 4, t); g.lineTo(x + w / 2, t - 24); g.lineTo(x + w + 4, t); g.fill() } g.fillStyle = '#f7c86a'; for (let i = 0; i < 5; i++) if (r() > .72) { g.globalAlpha = .6; g.fillRect(x + 8 + r() * (w - 18), t + 14 + r() * 130, 5, 7); g.globalAlpha = 1 } x += w }
   return c
 }
+// The rest of the street. Its windows only light up at the very end
+export const STREET = { x: 846, y: 150, w: 434, h: 496, windows: [] }
+for (const [hx, w, top, cols] of [[8, 128, 116, 3], [142, 144, 46, 3], [292, 136, 150, 3]]) for (let y = top + 34; y < 420; y += 62) for (let i = 0; i < cols; i++) STREET.windows.push({ x: STREET.x + hx + w * (i + .5) / cols, y: STREET.y + y + 20 })
+let streetC
+export function paintStreet() {
+  if (streetC) return streetC[0]
+  streetC = canvas(STREET.w, STREET.h); const [c, g] = streetC, q = S(g)
+  for (const [x, w, top, col, roof] of [[8, 128, 116, '#3a3560', '#2b2748'], [142, 144, 46, '#4a3558', '#33243f'], [292, 136, 150, '#2f4460', '#223149']]) {
+    q.rr(x + w * .68, top - 34, 18, 40, 2).both(roof, 2.6); q.path([[x - 6, top + 2], [x + w / 2, top - 40], [x + w + 6, top + 2]]).both(roof, 3)
+    g.fillStyle = INK; g.fillRect(x - 1.5, top, w + 3, 500); g.fillStyle = col; g.fillRect(x + 1.5, top + 1.5, w - 3, 500)
+    g.fillStyle = 'rgba(255,255,255,.05)'; for (let y = top + 14, n = 0; y < 490; y += 16, n++) for (let i = x + 8 + n % 2 * 12; i < x + w - 16; i += 30) g.fillRect(i, y, 13, 5)
+    q.rr(x + w / 2 - 14, 440, 28, 60, 4).both(roof, 2.6)
+  }
+  for (const k of STREET.windows) { const x = k.x - STREET.x, y = k.y - STREET.y; q.rr(x - 13, y - 19, 26, 38, 3).both('#1b2947', 2.6); q.path([[x, y - 18], [x, y + 18]], false).line('#5b5a86', 1.6); q.path([[x - 12, y], [x + 12, y]], false).line('#5b5a86', 1.6); q.rr(x - 17, y + 19, 34, 5, 1).both('#6d6590', 2) }
+  return c
+}
 // Street, roof, front hall, lift shaft and all the walls
 export function paintScene(s) {
   if (!sceneC) sceneC = canvas(1280, 720)
