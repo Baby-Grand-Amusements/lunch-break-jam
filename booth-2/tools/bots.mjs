@@ -4,10 +4,11 @@ const S = await import('../src/sim.js')
 const N = +(process.argv[2] || 60), EV = +(process.argv[3] || 250)
 const bad = s => (s.mood.W < 3 ? (3 - s.mood.W) * 30 : 0) + (s.mood.E < 3 ? (3 - s.mood.E) * 30 : 0) + (s.suspicion > 6 ? (s.suspicion - 6) * 25 : 0)
 const common = (s, win) => s.ending ? (win.includes(s.ending) ? 1e5 : s.ending === 'pension' ? -500 : -1e5) : -bad(s) + 2 * Math.min(7, s.mood.W) + 2 * Math.min(7, s.mood.E)
+const K = { c: 8, s: 5, o: 3, m: 0, k: 0, ...JSON.parse(process.env.K || '{}') }
 const GOALS = {
   honest: { score: (s, o) => common(s, []) - 1000 * s.w.filter((v, r) => v !== s.e[r]).length },
   open: { score: (s, o) => common(s, ['open']) + 40 * o.commons + 8 * o.events.filter(e => e.t === 'wait').length - 30 * o.events.filter(e => e.t === 'brawl').length - 4 * s.suspicion },
-  crease: { score: (s, o) => common(s, ['crease']) + 14 * o.citizens - 5 * s.suspicion + 3 * S.statuses(s).filter(v => v === 'O').length },
+  crease: { score: (s, o) => common(s, ['crease']) + K.c * o.citizens - K.s * s.suspicion + K.o * S.statuses(s).filter(v => v === 'O').length + K.m * (Math.min(9, s.mood.W) + Math.min(9, s.mood.E)) + K.k * o.commons },
   free: { score: (s, o) => common(s, ['free']) + 30 * Math.min(6, o.commons) + 14 * Math.min(12, o.citizens) - 5 * s.suspicion + 6 * o.events.filter(e => e.t === 'wait').length },
   careless: { score: null },
 }
@@ -25,8 +26,8 @@ function value(s, g, salt) {
   }
   return sum
 }
-export function play(seed, goal, ev = EV, trace) {
-  let s = S.newGame(seed); const rnd = { rng: seed * 7 + 1 }
+export function play(seed, goal, ev = EV, trace, each) {
+  let s = S.newGame(seed, process.env.LEVEL ? +process.env.LEVEL : undefined); const rnd = { rng: seed * 7 + 1 }
   while (!s.ending) {
     if (s.offer) S.takeTool(s, PREF[goal].find(t => s.offer.includes(t)) || s.offer[0])
     const g = GOALS[goal]
@@ -49,6 +50,7 @@ export function play(seed, goal, ev = EV, trace) {
       }
       set(bw, be)
     }
+    each?.(s)
     const o = S.endYear(s)
     if (trace) console.log(`y${s.year} ink${s.ink} mood ${o.next.mood.W}/${o.next.mood.E} short ${s.want.W - o.show.W}/${s.want.E - o.show.E} susp ${o.next.suspicion} commons ${o.commons} citizens ${o.citizens} ${o.split ? 'SPLIT' : ''} ${o.events.filter(e => e.t === 'brawl').length} brawls`)
     s = o.next
