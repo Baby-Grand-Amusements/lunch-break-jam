@@ -1,7 +1,7 @@
 // Plays whole runs with no engine. node tools/bots.mjs [games] [winter]
 import * as S from '../src/sim.js';
 import { STALLS, N, RIVERS, W, H } from '../src/data.js';
-const G = +(process.argv[2] || 30), WIN = +(process.argv[3] || 0);
+const argv = globalThis.process?.argv || ['', ''], G = +(argv[2] || 30), WIN = +(argv[3] || 0);
 const value = (s, plan) => { // look one day ahead
   const f = S.forecast(s, 2); let v = f.gold * plan.gold - f.lost * 400;
   for (let i = 0; i < N; i++) { const q = S.stallAt(s, i); if (f.sink[i]) v -= f.sink[i] * (q ? (q.type === 'tower' ? 15 * q.level : STALLS[q.type].cost + 12) : 3); v -= f.crack[i] * 1.5; }
@@ -80,13 +80,13 @@ export function play(seed, river, plan, winter = 0, log) {
   if (log) console.log(trace.join('\n'));
   return s;
 }
-if (process.argv[1].endsWith('bots.mjs')) {
-  const only = process.argv[4];
+if (argv[1].endsWith('bots.mjs')) {
+  const only = argv[4];
   for (const [name, plan] of Object.entries(PLANS)) {
     if (only && only !== name) continue;
     for (const river of Object.keys(RIVERS)) {
       const res = {}; let shore = 0, grand = 0, gold = 0, sunk = 0, day = 0; const t0 = Date.now();
-      for (let g = 0; g < G; g++) { const s = play(1000 + g * 37, river, plan, WIN, process.argv[5] && g === 0); const o = s.over; res[o.how] = (res[o.how] || 0) + 1; shore += o.shore; gold += o.gold; grand += o.grand; sunk += s.stats.sunk; day += o.day; }
+      for (let g = 0; g < G; g++) { const s = play(1000 + g * 37, river, plan, WIN, argv[5] && g === 0); const o = s.over; res[o.how] = (res[o.how] || 0) + 1; shore += o.shore; gold += o.gold; grand += o.grand; sunk += s.stats.sunk; day += o.day; }
       const a = v => (v / G).toFixed(1);
       console.log(name.padEnd(8), river.padEnd(6), JSON.stringify(res), 'shore', a(shore), 'purse', a(gold), 'grand', a(grand), 'sunk', a(sunk), 'day', a(day), ((Date.now() - t0) / G | 0) + 'ms/run');
     }
