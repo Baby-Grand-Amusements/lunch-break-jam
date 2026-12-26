@@ -7,8 +7,8 @@ export const TUNE = {
   wake: 9, settle: 5,
   bangAt: 50, bangTime: 4, slamTime: 4,
   arrivals: [0, 42, 86, 132, 180, 230, 284, 338], patience: 34,
-  beds: 9, strikes: 3, cupMax: 3, coffeeTime: 70,
-  songNeed: 100, songRate: .9, songPer: .15, songDecay: .5, bangKnock: 9, songLodgers: 4, verses: [4, 6, 8],
+  napMin: 110, napMore: 60, beds: 9, strikes: 3, cupMax: 3, coffeeTime: 70,
+  songNeed: 100, songRate: .65, songPer: .15, songDecay: .5, bangKnock: 9, songLodgers: 4, verses: [4, 6, 8],
 }
 const TICK = .1
 
@@ -167,7 +167,7 @@ export function refresh(s) {
     if (n) src.push({ key: l.id, by: l.id, lodger: true, room: l.room, ...n, rc: reach(s, l.room, { down: LODGERS[l.id].down }) })
   }
   for (const f of s.fixtures) if (!f.fixed) src.push({ key: 'f' + f.room, by: 'fixture', fixture: true, room: f.room, type: f.type, loud: 1, rc: reach(s, f.room) })
-  for (const e of s.events) if (eventOn(s, e)) { const i = evInfo(e); src.push({ key: 'e' + e.id, by: e.id, event: true, rooms: i.rooms, type: i.type, level: 1, loud: 1 }) }
+  for (const e of s.events) if (eventOn(s, e)) { const i = evInfo(e); src.push({ key: 'e' + e.id, by: e.id, event: true, rooms: i.rooms, type: i.type, level: i.level || 1, loud: i.level || 1 }) }
   for (const b of s.bangs) src.push({ key: 'b' + b.n, by: b.by, bang: true, room: b.room, type: 'thump', loud: b.loud, rc: reach(s, b.room) })
   hearList(s, src)
   // the Echo listens first, then repeats
@@ -295,14 +295,14 @@ export function valve(s, i) {
 export function canServe(s, id, cup) {
   const l = get(s, id)
   if (s.over || !l || l.room == null || s.cups < 1 || id == 'echo') return false
-  return cup == 'cocoa' ? !l.asleep && !(l.id == 'dot' && 0) : l.coffee <= 0 && id != 'dot' && id != 'biscuit'
+  return cup == 'cocoa' ? !l.asleep || l.stir < NIGHT : l.coffee <= 0 && id != 'dot' && id != 'biscuit'
 }
 export function serve(s, id, cup) {
   if (!canServe(s, id, cup)) return false
   const l = get(s, id)
   s.cups--
-  if (cup == 'cocoa') { l.drowsy += 60; l.temper = Math.max(0, l.temper - 35); l.coffee = 0; l.cocoa = 1 }
-  else { l.coffee = TUNE.coffeeTime; l.asleep = false; l.drowsy = 0; l.temper = Math.max(0, l.temper - 10) }
+  if (cup == 'cocoa') { l.temper = Math.max(0, l.temper - 35); if (l.asleep) { l.stir = s.t + 300; l.deep = true } else { l.drowsy += 60; l.coffee = 0; l.cocoa = 1 } }
+  else { l.coffee = TUNE.coffeeTime; l.asleep = false; l.drowsy = 0; l.temper = Math.max(0, l.temper - 10); l.cocoa = 0 }
   log(s, cup, id); refresh(s)
   return true
 }
@@ -360,7 +360,8 @@ function stormOut(s, l) {
 }
 function drop(s, id) { s.lodgers = s.lodgers.filter(l => l.id != id); s.trips = s.trips.filter(t => t.id != id); s.pairs = s.pairs.filter(p => !p.includes(id)); s.left.push(id) }
 function wake(s, l, by, type) { l.asleep = false; l.drowsy = 10; l.rest = 70; l.since = s.t; log(s, 'wake', l.id, { by, type }) }
-function sleep(s, l) { l.asleep = true; l.rest = 70; l.since = s.t; l.temper = Math.max(0, l.temper - 15); l.banged = l.temper >= TUNE.bangAt; log(s, 'sleep', l.id) }
+// Nobody sleeps right through. After a couple of hours they stir, unless there was cocoa in it.
+function sleep(s, l) { l.asleep = true; l.rest = 70; l.stir = s.t + (l.cocoa ? 300 : TUNE.napMin + rnd(s) * TUNE.napMore); l.deep = !!l.cocoa; l.cocoa = 0; l.since = s.t; l.temper = Math.max(0, l.temper - 15); l.banged = l.temper >= TUNE.bangAt; log(s, 'sleep', l.id) }
 
 const hold = (s, key, on, dt) => (s.timers[key] = on ? (s.timers[key] || 0) + dt : 0)
 
@@ -427,10 +428,11 @@ function tick(s, dt) {
     const L = LODGERS[l.id], ng = neighbors(l.room), locked = s.groove.includes(l.id)
     l.coffee = Math.max(0, l.coffee - dt)
     if (ng.some(r => at(s, r)?.id == 'anselm')) l.temper -= 1.4 * dt
-    if (locked) { l.temper -= 2 * dt; l.rest = Math.max(l.rest, 40) }
+    if (locked) { l.temper -= 2 * dt; l.rest = Math.max(l.rest, 40); if (l.asleep) l.stir += dt }
     else if (l.asleep) {
       if (l.novel && l.id == 'quill') { /* finished */ }
-      else if (l.net > 0) { l.rest -= TUNE.wake * l.net * dt; if (l.rest <= 0) { l.temper += 10; wake(s, l, l.worst.by, l.worst.type) } }
+      else if (s.t >= l.stir) { wake(s, l, 'stir'); l.drowsy = 35 }
+      else if (l.net > (l.deep ? 1 : 0)) { l.rest -= TUNE.wake * l.net * dt; if (l.rest <= 0) { l.temper += 10; wake(s, l, l.worst.by, l.worst.type) } }
       else l.rest = Math.min(100, l.rest + (TUNE.settle - l.net * 3) * dt)
       l.temper -= .6 * dt
     } else {
@@ -474,7 +476,7 @@ function end(s, how) {
   s.over = how; s.overAt = s.t
   let stars = 0
   if (how == 'hush') stars = 1 + (s.lodgers.length >= TUNE.beds + 1 ? 1 : 0) + (s.strikes == 0 ? 1 : 0)
-  if (how == 'chorus') stars = 1 + (s.peak >= 6 ? 1 : 0) + (s.strikes == 0 ? 1 : 0)
+  if (how == 'chorus') stars = 1 + (s.peak >= 9 ? 1 : 0) + (s.strikes == 0 ? 1 : 0)
   s.stars = stars; log(s, 'end', null, { how })
 }
 export function step(s, dt) {

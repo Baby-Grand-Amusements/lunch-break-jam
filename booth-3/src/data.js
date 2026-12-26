@@ -51,18 +51,18 @@ const col = c => [0, 1, 2].map(r => r * COLS + c)
 // Noises from outside. level is what each listed room hears.
 export const EVENTS = {
   rain:    { name: 'Rain on the roof',   type: 'hum',    dur: 80, rooms: row(2), where: 'top floor' },
-  hail:    { name: 'Hail',               type: 'thump',  dur: 45, rooms: row(2), where: 'top floor' },
+  hail:    { name: 'Hail',               type: 'thump',  level: 2, dur: 45, rooms: row(2), where: 'top floor' },
   cats:    { name: 'Cats on the roof',   type: 'tune',   dur: 45, rooms: row(2), where: 'top floor' },
-  train:   { name: 'Goods train',        type: 'rumble', dur: 50, rooms: row(0), where: 'first floor' },
-  coal:    { name: 'Coal delivery',      type: 'thump',  dur: 40, rooms: row(0), where: 'first floor' },
-  wedding: { name: 'Wedding party',      type: 'tune',   dur: 55, rooms: col(0), where: 'street side' },
+  train:   { name: 'Goods train',        type: 'rumble', level: 2, dur: 50, rooms: row(0), where: 'first floor' },
+  coal:    { name: 'Coal delivery',      type: 'thump',  level: 2, dur: 40, rooms: row(0), where: 'first floor' },
+  wedding: { name: 'Wedding party',      type: 'tune',   level: 2, dur: 55, rooms: col(0), where: 'street side' },
   wires:   { name: 'Singing wires',      type: 'hum',    dur: 60, rooms: col(0), where: 'street side' },
   wind:    { name: 'Wind in the chimney', type: 'rumble', dur: 60, rooms: col(2), where: 'chimney side' },
 }
 export const DAWN_EVENTS = {
-  milk:    { name: 'Milk cart',          type: 'thump',  dur: 24, rooms: row(0), where: 'first floor' },
-  birds:   { name: 'Birds',              type: 'tune',   dur: 24, rooms: row(2), where: 'top floor' },
-  sweeper: { name: 'Street sweeper',     type: 'rumble', dur: 24, rooms: col(0), where: 'street side' },
+  milk:    { name: 'Milk cart',          type: 'thump',  level: 2, dur: 24, rooms: row(0), where: 'first floor' },
+  birds:   { name: 'Birds',              type: 'tune',   level: 2, dur: 24, rooms: row(2), where: 'top floor' },
+  sweeper: { name: 'Street sweeper',     type: 'rumble', level: 2, dur: 24, rooms: col(0), where: 'street side' },
 }
 export const FIXTURES = {
   thump:  'Dripping tap',
