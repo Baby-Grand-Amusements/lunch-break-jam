@@ -53,8 +53,8 @@ There is also a third way to win. It isn't explained in the game, only hinted at
    villagers sit the patrols down to dinner, and the quarrel mends in one year instead of two. One
    way to win feeds the other.
 3. **Woods and chapels change sides with you.** Contested woods are a lie that never goes stale, because
-   the patrols can't find each other. Uncontested by anyone, woods hide people. A chapel stops brawls next
-   door when it's contested and hides villages next door when it isn't.
+   the patrols can't find each other. In the Crease, woods hide people. A chapel stops brawls next
+   door, and hides the Crease next door from surveyors.
 
 ## What I tested
 
