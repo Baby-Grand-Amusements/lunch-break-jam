@@ -91,7 +91,7 @@ function deal(s, first) {
 export function cost(s, type) { const c = STALLS[type].cost; return s.news[s.day] === 'rival' ? Math.ceil(c / 2) : c; }
 export function stallWeight(s, q) {
   if (q.type === 'bandstand') return 3 + Math.floor(s.gold / 25);
-  if (q.type === 'tower') return (q.level * TOWER_W + (q.rime || 0)) * (near4(s, q.i, 'carver') ? 0.6 : 1);
+  if (q.type === 'tower') return (q.level * TOWER_W + Math.max(0, q.rime || 0)) * (near4(s, q.i, 'carver') ? 0.6 : 1);
   return STALLS[q.type].w;
 }
 export const edge = (s, i) => N4[i].some(j => s.water[j]);
@@ -199,6 +199,7 @@ export const refund = (s, q) => Math.floor(STALLS[q.type].cost / 2);
 export function pack(s, i) { const q = stallAt(s, i); if (!q || q.type === 'bandstand') return -1; const g = q.type === 'tower' ? 0 : refund(s, q); if (q.type === 'tower') s.blocks += Math.floor(GRAND[q.level] / 2); s.gold += g; s.at[i] = 0; delete s.stalls[q.id]; s.topo = (s.topo || 0) + 1; return g; }
 export const sledgeLoad = s => Object.values(s.stalls).some(q => q.type === 'elephant') ? 60 : 30;
 export function canSledge(s) {
+  if (s.over || !bandstand(s)) return 'The fair is over';
   if (s.gold < 1) return 'The strongbox is empty';
   if (s.hands < 1 && !s.freeSledge) return 'No hands left today';
   return reaches(s, bandstand(s).i) ? '' : 'Open water all round the bandstand: no way ashore';

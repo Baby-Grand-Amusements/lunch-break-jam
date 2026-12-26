@@ -73,8 +73,8 @@ export const RIVERS = {
 };
 
 export const WINTERS = [
-  { name: 'A Hard Winter', text: 'The river is on your side.', gold: 350, grand: 42, night: 0 },
-  { name: 'A Fair Winter', text: 'Thinner nights, higher hopes.', gold: 400, grand: 46, night: -0.1 },
-  { name: 'A Soft Winter', text: 'They say it will not last.', gold: 450, grand: 50, night: -0.2 },
-  { name: 'The Last Winter', text: 'There will not be another.', gold: 500, grand: 55, night: -0.3 },
+  { name: 'A Hard Winter', text: 'The river is on your side.', gold: 420, grand: 42, night: 0 },
+  { name: 'A Fair Winter', text: 'Thinner nights, higher hopes.', gold: 470, grand: 46, night: -0.1 },
+  { name: 'A Soft Winter', text: 'They say it will not last.', gold: 520, grand: 50, night: -0.2 },
+  { name: 'The Last Winter', text: 'There will not be another.', gold: 580, grand: 55, night: -0.3 },
 ];
