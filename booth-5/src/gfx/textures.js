@@ -17,7 +17,8 @@ const box = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h) }
 const dot = (g, c, x, y, r, ry = r) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 7); g.fill() }
 const line = (g, c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke() }
 const arc = (g, c, w, x, y, r, a, b) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a, b); g.stroke() }
-const shadow = (g, x, y, rx) => dot(g, 'rgba(20,30,28,.28)', x, y, rx, 6)
+let flat = false
+const shadow = (g, x, y, rx) => flat || dot(g, 'rgba(20,30,28,.28)', x, y, rx, 6)
 
 const fishShape = (g, x, y, k, c = '#f0a93b', d = '#a85d1c') => {
   poly(g, d, x - 5 * k, y, x - 11 * k, y - 5 * k, x - 9.5 * k, y, x - 11 * k, y + 5 * k)
@@ -44,6 +45,7 @@ const ICON = {
   down: g => { line(g, '#10282e', 2.6, 12, 5, 12, 18); line(g, '#10282e', 2.6, 6, 13, 12, 19, 18, 13) },
   lamp: g => { poly(g, '#f0a93b', 12, 10, 22, 4, 22, 16); poly(g, '#10282e', 7, 20, 9, 6, 13, 6, 15, 20); dot(g, '#f7d27c', 11, 9, 2.4) },
   moon: g => { dot(g, '#51717a', 12, 12, 8); dot(g, '#f3e7cf', 15, 10, 6.4) },
+  move: g => { box(g, '#f7ecd6', 3, 12, 9, 8); poly(g, '#b8432c', 1, 13, 7.5, 6, 14, 13); line(g, '#10282e', 2.4, 14, 17, 22, 17); line(g, '#10282e', 2.4, 18.5, 13, 22, 17, 18.5, 21) },
   dig: g => { line(g, '#96683d', 2.6, 18, 4, 11, 12); poly(g, '#6d726e', 8, 9, 14, 15, 8, 21, 3, 20, 2, 15) },
   undo: g => { arc(g, '#10282e', 2.6, 12, 13, 6.5, Math.PI * 1.05, Math.PI * 2.6); poly(g, '#10282e', 2, 9, 11, 7, 6, 15) },
   sound: g => { poly(g, '#f3e7cf', 3, 9, 7, 9, 12, 4, 12, 20, 7, 15, 3, 15); arc(g, '#f3e7cf', 2, 12, 12, 5, -.9, .9); arc(g, '#f3e7cf', 2, 12, 12, 9, -.9, .9) },
@@ -69,6 +71,16 @@ const ART = {
   moon(g) { shadow(g, 42, 73, 26); poly(g, '#5d6d73', 24, 75, 20, 34, 31, 12, 50, 8, 62, 28, 60, 75); poly(g, '#4a585e', 48, 9, 50, 8, 62, 28, 60, 75, 50, 75); dot(g, '#cfe6df', 40, 36, 12); dot(g, '#5d6d73', 45, 33, 10); for (const [x, y] of [[32, 58], [40, 62], [48, 58]]) dot(g, '#9fd0cf', x, y, 2.2) },
 }
 
+// Where the light shows, for drowned homes and for the last evening.
+const LIGHTS = { cottage: [26, 53, 58, 53], net: [41, 27], smoke: [42, 66], bell: [42, 24], mill: [24, 49, 37, 49], lighthouse: [42, 15], chapel: [24, 38, 44, 58, 56, 58], pump: [33, 55], boatyard: [42, 34], moon: [40, 36], oyster: [41, 60], kelp: [42, 48] }
+// Stamps a pale rim round a drawing, so it reads against water of any depth.
+function rimmed(g, w, h, rim, r, draw, wash) {
+  const make = () => { const c = document.createElement('canvas'); c.width = w * S; c.height = h * S; const k = c.getContext('2d'); k.scale(S, S); k.lineJoin = k.lineCap = 'round'; return [c, k] }
+  const [a, ak] = make(), [b, bk] = make(); draw(ak); bk.drawImage(a, 0, 0, w, h); bk.globalCompositeOperation = 'source-in'; box(bk, rim, 0, 0, w, h)
+  for (let i = 0; i < 12; i++) g.drawImage(b, Math.cos(i * Math.PI / 6) * r, Math.sin(i * Math.PI / 6) * r, w, h)
+  if (wash) { ak.globalCompositeOperation = 'source-atop'; box(ak, wash, 0, 0, w, h) }
+  g.drawImage(a, 0, 0, w, h)
+}
 export function makeTextures(scene) {
   for (let h = 0; h <= 6; h++) for (let v = 0; v < 3; v++) tex(scene, `g${h}${v}`, TW, TH + 90, g => {
     box(g, SIDE[h], 0, TH - 1, TW, 91); box(g, 'rgba(0,0,0,.12)', 0, TH, TW, 3)
@@ -85,7 +97,13 @@ export function makeTextures(scene) {
     box(g, '#9ba29a', 0, 0, TW, TH); for (let y = 0; y < 5; y++) for (let x = y % 2 ? -12 : 0; x < TW; x += 24) { g.fillStyle = ['#a9b0a7', '#939a92', '#a1a89f'][(x / 12 + y + 9) % 3 | 0]; g.beginPath(); g.roundRect(x + 1, y * 14.8 + 1, 22, 12.8, 3); g.fill() }
   })
   tex(scene, 'water', 184, 148, g => { box(g, '#1d8d9e', 0, 0, 184, 148); for (let k = 0; k < 26; k++) { const x = R() * 184, y = R() * 148, w = 10 + R() * 22; for (const dx of [-184, 0, 184]) { g.strokeStyle = `rgba(215,245,238,${.10 + R() * .2})`; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x + dx, y); g.quadraticCurveTo(x + w / 2 + dx, y - 5, x + w + dx, y); g.stroke() } } })
-  for (const [k, f] of Object.entries(ART)) tex(scene, 'b_' + k, 84, 84, f)
+  for (const [k, f] of Object.entries(ART)) {
+    tex(scene, 'b_' + k, 84, 84, f)
+    flat = true; tex(scene, 'w_' + k, 84, 84, g => rimmed(g, 84, 84, '#c9f7ee', 1.7, f, 'rgba(16,110,135,.34)')); flat = false
+    tex(scene, 'l_' + k, 84, 84, g => { const l = LIGHTS[k]; for (let i = 0; i < l.length; i += 2) { const q = g.createRadialGradient(l[i], l[i + 1], 0, l[i], l[i + 1], 19); q.addColorStop(0, 'rgba(255,214,120,.8)'); q.addColorStop(.3, 'rgba(255,180,80,.3)'); q.addColorStop(1, 'rgba(255,180,70,0)'); g.fillStyle = q; g.fillRect(0, 0, 84, 84) } })
+  }
+  tex(scene, 'p_town', 28, 28, g => rimmed(g, 28, 28, '#fff3d6', 1.5, k => townie(k, 14, 14, 1.35)))
+  tex(scene, 'p_sea', 28, 28, g => rimmed(g, 28, 28, '#eafff8', 1.7, k => { k.save(); k.translate(0, .5); selkie(k, 14, 13, 1.35); k.restore() }, 'rgba(120,255,225,.30)'))
   for (const [k, f] of Object.entries(ICON)) tex(scene, 'i_' + k, 24, 24, f)
   tex(scene, 'spark', 12, 12, g => { for (let r = 6; r > 0; r--) dot(g, `rgba(255,255,255,${.12 + (6 - r) * .1})`, 6, 6, r) })
   tex(scene, 'pip', 10, 10, g => dot(g, '#fff', 5, 5, 4.4))

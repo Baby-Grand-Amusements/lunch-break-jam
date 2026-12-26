@@ -40,7 +40,7 @@ export class Title extends Phaser.Scene {
   start() {
     // The very first run goes straight to a gentle shore. After that, you pick.
     if (!save.runs) { const state = S.newRun({ seed: 2098, shore: 'creeks', pool: poolFor(0), first: true }); save.run = state; store(); this.scene.start('Game', { state }) }
-    else this.scene.start('Shore')
+    else this.scene.start('Shore', {})
   }
   update(_, dt) { this.board.update(dt) }
 }

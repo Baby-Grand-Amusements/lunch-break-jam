@@ -7,7 +7,7 @@ export const WALL_H = 2
 export const HOME_CAP = 4
 export const BASE_WOOD = 1
 export const TIDES = 12
-export const COST = { wall: 2, dig: 1, extra: 3, reroll: 1 }
+export const COST = { wall: 2, dig: 1, extra: 3, reroll: 1, move: 3 }
 
 // Icons are read left to right on the card: what goes in, what comes out.
 export const B = {
@@ -17,7 +17,7 @@ export const B = {
   smoke:      { name: 'Smokehouse',  dry: 'Each fish brings 2 to homes next door', di: ['fish', 'to', 'town', 'town'], wet: 'Pearls passing through turn black: worth 2 seafolk', wi: ['pearl', 'to', 'black'] },
   kelp:       { name: 'Kelp Garden', dry: 'Homes next door have room for 2 more townsfolk', di: ['home', 'to', 'town', 'town'], wet: 'Calms rips here and next door', wi: ['rip', 'to', 'calm'] },
   bell:       { name: 'Bell Tower',  dry: '1 wood per lived-in home next door', di: ['home', 'to', 'wood'], wet: 'A current of 5 or more rings it: 1 seafolk comes', wi: ['flow', 'to', 'sea'] },
-  mill:       { name: 'Tide Mill',   dry: 'Walls next door stand 1 higher', di: ['wall', 'to', 'up'], wet: '1 wood for every 3 of current, up to 4', wi: ['flow', 'to', 'wood'] },
+  mill:       { name: 'Tide Mill',   dry: 'Walls next door stand 1 higher', di: ['wall', 'to', 'up'], wet: '1 wood for every 4 of current, up to 3', wi: ['flow', 'to', 'wood'] },
   boatyard:   { name: 'Boatyard',    dry: 'Homes next door float: a flood can\u2019t empty them', di: ['home', 'to', 'wave'], wet: 'Ferries 1 stray fish to any home with room', wi: ['fish', 'to', 'home'] },
   lighthouse: { name: 'Lighthouse',  dry: 'Guides in 1 more fish, straight ahead of it', di: ['lamp', 'to', 'fish'], wet: 'Pearls lost at sea come back on the next tide', wi: ['lamp', 'to', 'pearl'] },
   chapel:     { name: 'Chapel',      dry: 'Shelters 4 townsfolk who are flooded out', di: ['wave', 'to', 'town'], wet: 'Townsfolk flooded out next door become seafolk', wi: ['town', 'to', 'sea'] },
@@ -27,7 +27,7 @@ export const B = {
 export const STARTERS = ['cottage', 'oyster', 'net', 'smoke', 'kelp', 'bell', 'mill', 'boatyard']
 export const UNLOCKS = [['lighthouse', 'chapel'], ['pump', 'moon']]
 export const poolFor = runs => STARTERS.concat(...UNLOCKS.slice(0, runs))
-export const GOAL = { town: 12, sea: 16, both: 8 }
+export const GOAL = { town: 16, sea: 16, both: 8 }
 
 export const OMENS = {
   calm:    { name: 'Fair weather',    text: 'Nothing unusual.' },

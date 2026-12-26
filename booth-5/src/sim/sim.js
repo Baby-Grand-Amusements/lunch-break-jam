@@ -11,13 +11,16 @@ export const NB = Array.from({ length: N }, (_, i) => {
 const dist = (a, b) => Math.abs(a % COLS - b % COLS) + Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS))
 export const clone = s => ({ ...s, tiles: s.tiles.map(t => ({ ...t, b: t.b && { ...t.b } })), offer: s.offer.slice(), returning: s.returning.map(p => ({ ...p })), stats: { ...s.stats } })
 
+// Mark 0 has the gentle spring tide, mark 1 the full one, and each mark after that asks for more folk.
+export const goalsFor = (mark, first) => { const k = Math.max(0, mark - 1); return { town: first ? 12 : GOAL.town + 2 * k, sea: GOAL.sea + 2 * k, both: GOAL.both + k } }
 export function newRun({ seed, shore, omen = 'calm', pool, mark = 0, first = false }) {
-  const s = { v: 1, seed, rng: seed | 0, shore, omen, pool, mark, goal: { town: GOAL.town + 2 * mark, sea: GOAL.sea + 2 * mark, both: GOAL.both + mark }, first, t: 0, shift: 0, wood: 5, free: true, returning: [], offer: [], noCottage: 0, over: false, stats: { swept: 0, turned: 0, fish: 0, pearls: 0, walls: 0, lost: 0 } }
+  const s = { v: 1, seed, rng: seed | 0, shore, omen, pool, mark, goal: goalsFor(mark, first), first, t: 0, shift: 0, wood: 5, free: true, returning: [], offer: [], noCottage: 0, over: false, stats: { swept: 0, turned: 0, fish: 0, pearls: 0, walls: 0, lost: 0 } }
   s.tiles = makeHeights(s, shore).map(h => ({ h, wall: false, b: null }))
   Object.assign(s, makeTides(s, omen))
+  if (mark === 0) s.levels = s.levels.map((l, t) => t === TIDES - 1 ? 5 : Math.min(4, l))   // a gentler spring tide until you've beaten it once
   if (omen === 'ruins') { let n = 0; while (n < 3) { const i = irnd(s, N); if (!s.tiles[i].b) { s.tiles[i].b = mk(pick(s, pool.filter(p => p !== 'cottage'))); n++ } } }
   deal(s)
-  if (first) { s.offer = ['cottage', 'oyster', 'net']; s.levels[11] = 5; s.levels[10] = 4 }  // a gentler spring tide to learn on
+  if (first) s.offer = ['cottage', 'oyster', 'net']
   return s
 }
 const mk = type => ({ type, town: 0, sea: 0, wetLast: false })
@@ -57,6 +60,17 @@ export function dig(s, i) {
   if (s.wood < digCost(s)) return `Digging costs ${digCost(s)} wood`
   s.wood -= digCost(s)
   if (t.wall) t.wall = false; else t.h--
+  return null
+}
+// Everyone inside comes along. Each move in a run costs 1 more than the last.
+export const moveCost = s => COST.move + (s.moves || 0)
+export function move(s, from, i) {
+  const a = s.tiles[from], t = s.tiles[i]
+  if (!a?.b) return 'There is no building here to move'
+  if (t.b) return 'Something already stands here'
+  if (t.wall) return 'There is a wall here'
+  if (s.wood < moveCost(s)) return `Moving a building costs ${moveCost(s)} wood`
+  s.wood -= moveCost(s); s.moves = (s.moves || 0) + 1; t.b = a.b; a.b = null
   return null
 }
 export function reroll(s) {
@@ -206,7 +220,7 @@ export function tide(s, level = levelAt(s, s.t)) {
       if (!w.wet[i]) earn(i, NB[i].filter(j => T[j].b?.town > 0).length, 'high')
       else if (w.flow[i] >= BELL_AT && !w.calm[i]) { const h = homes.filter(j => seaRoom(j) > 0).sort((a, c) => dist(a, i) - dist(c, i) || a - c)[0]; if (h !== undefined) { T[h].b.sea++; say('high', 'ring', { i, to: h }) } }
     }
-    if (b.type === 'mill' && w.wet[i] && !w.calm[i]) earn(i, Math.min(4, Math.floor(w.flow[i] / 3)), 'high')
+    if (b.type === 'mill' && w.wet[i] && !w.calm[i]) earn(i, Math.min(3, Math.floor(w.flow[i] / 4)), 'high')
   }
   // 4. The ebb carries pearls back out to sea.
   const lamp = T.some((t, i) => is(i, 'lighthouse', true))
@@ -219,7 +233,7 @@ export function tide(s, level = levelAt(s, s.t)) {
       if (is(i, 'smoke', true) && !p.black) { p.black = true; ride.blackAt = ride.path.length - 1 }
       if (is(i, 'cottage', true) && seaRoom(i) > 0) { settle(i, p.black, ride.id, 'ebb'); ride.end = 'home'; ride.to = i; done = true; break }
     }
-    if (!done) { const col = ride.path.at(-1) % COLS; ride.path.push(-1 - col); if (lamp) { s.returning.push({ col, black: !!p.black }); ride.end = 'called' } else earn(-1 - col, 1, 'ebb') }
+    if (!done) { const col = ride.path.at(-1) % COLS; ride.path.push(-1 - col); if (lamp) { s.returning.push({ col, black: !!p.black }); ride.end = 'called' } else { s.stats.washed = (s.stats.washed || 0) + 1 } }
   }
   // 5. Low water again. The tide leaves driftwood, and the moon has its say.
   let shift = 0
