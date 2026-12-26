@@ -1,4 +1,4 @@
-import { COLS, ROWS, RIP, BELL_AT, WALL_H, HOME_CAP, TIDES, COST, B, OMENS, GOAL, BASE_WOOD } from './data.js'
+import { COLS, ROWS, RIP, SPRING_RIP, BELL_AT, WALL_H, HOME_CAP, TIDES, COST, B, OMENS, GOAL, BASE_WOOD } from './data.js'
 import { irnd, pick, shuffle } from './rng.js'
 import { makeHeights, makeTides, SHORES } from './map.js'
 
@@ -87,7 +87,7 @@ export function water(s, level) {
   const calm = new Array(N).fill(false)
   for (let i = 0; i < N; i++) if (T[i].b?.type === 'kelp' && w.wet[i]) { calm[i] = true; for (const j of NB[i]) calm[j] = true }
   w.calm = calm
-  w.rip = w.flow.map((f, i) => w.wet[i] && f >= RIP && !calm[i])
+  w.rip = w.flow.map((f, i) => w.wet[i] && f >= (s.t === TIDES - 1 ? SPRING_RIP : RIP) && !calm[i])
   w.level = level
   return w
 }
@@ -197,7 +197,7 @@ export function tide(s, level = levelAt(s, s.t)) {
   // 3. High water: the drowned half of the town goes to work, and the dry half carries on.
   for (let i = 0; i < N; i++) {
     const b = T[i].b; if (!b) continue
-    if (b.type === 'cottage' && w.rip[i] && b.sea) { const n = Math.min(2, b.sea); b.sea -= n; s.stats.swept += n; say('high', 'swept', { i, n }) }
+    if (b.type === 'cottage' && w.rip[i] && b.sea) { const n = s.t === TIDES - 1 ? b.sea : Math.min(2, b.sea); b.sea -= n; s.stats.swept += n; say('high', 'swept', { i, n }) }
     if (b.type === 'oyster') {
       if (w.wet[i]) { pearlsOut.push({ i }); if (fed[i]) pearlsOut.push({ i }) }
       else if (b.wetLast) { const h = near(i, 'cottage', false).filter(j => townRoom(j) > 0)[0]; if (h !== undefined) { say('high', 'hand', { i, to: h }); feed(h, -1); ev.at(-1).beat = 'high' } }

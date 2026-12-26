@@ -29,9 +29,12 @@ function kept(s, price = 0.8) {
   }
   return total - cut
 }
+const PLANS = (process.env.PLANS || 'shore,sea,both').split(',')
+const H = +(process.env.H || 99)   // how many tides ahead the bot thinks
 export function value(s, plan) {
   const c = S.clone(s); let v = 0
-  while (!c.over) { if (plan === 'shore' && c.t === 11) v += 3 * kept(c); const r = S.tide(c), n = S.count(c)
+  const stop = s.t + H
+  while (!c.over && c.t < stop) { if (plan === 'shore' && c.t === 11) v += 3 * kept(c); const r = S.tide(c), n = S.count(c)
     // Credit for half-built plumbing, so the bot will place an oyster before it has a home below it.
     if (plan !== 'shore') { for (const e of r.ev) if (e.kind === 'ride' && e.good === 'pearl') v += 0.25; for (let i = 0; i < S.N; i++) if (c.tiles[i].b?.type === 'cottage' && r.w.wet[i] && !r.w.rip[i]) v += 0.1 }
     v += 0.12 * n[plan === 'shore' ? 'town' : 'sea'] + 0.01 * Math.min(12, c.wood) }
@@ -60,11 +63,11 @@ if (!isMainThread) {
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const n = +process.argv[2] || 24, runs = process.argv[3] === undefined ? 2 : +process.argv[3], eps = +process.argv[4] || 0, jobs = []
   const sh = Object.keys(SHORES), om = Object.keys(OMENS)
-  for (let k = 0; k < n; k++) for (const plan of ['shore', 'sea', 'both']) jobs.push({ plan, eps, o: { seed: 1000 + k * 77, shore: sh[k % sh.length], omen: om[k % om.length], pool: poolFor(runs) } })
+  for (let k = 0; k < n; k++) for (const plan of PLANS) jobs.push({ plan, eps, o: { seed: 1000 + k * 77, shore: sh[k % sh.length], omen: om[k % om.length], pool: poolFor(runs) } })
   const W = os.cpus().length, res = []
   await Promise.all(Array.from({ length: W }, (_, q) => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { jobs: jobs.filter((_, i) => i % W === q) } }); w.on('message', m => { res.push(...m); ok() }); w.on('error', no) })))
   const med = a => a.sort((x, y) => x - y)[a.length >> 1]
-  for (const plan of ['shore', 'sea', 'both']) {
+  for (const plan of PLANS) {
     const r = res.filter(x => x.plan === plan), ends = {}, picks = {}
     for (const x of r) { ends[x.end] = (ends[x.end] || 0) + 1; for (const l of x.log) picks[l] = (picks[l] || 0) + 1 }
     console.log(`\n${plan}: median town ${med(r.map(x => x.town))} sea ${med(r.map(x => x.sea))}  endings ${JSON.stringify(ends)}  wood left ${med(r.map(x => x.wood))}  goal first met on tide ${med(r.map(x => x.met))}`)

@@ -39,6 +39,11 @@ test('kelp: room for two more, and no rips beside it', () => {
   assert.equal(S.water(wide(), 2).rip[40], true); assert.equal(S.water(wide({ 49: 'kelp' }), 2).rip[40], false)
   assert.equal(run(wide({ 40: ['cottage', { sea: 3 }] })).sea, 1); assert.equal(run(wide({ 40: ['cottage', { sea: 3 }], 49: 'kelp' })).sea, 3)
 })
+test('spring tide: weaker streams rip, and a rip empties a home unless kelp calms it', () => {
+  const last = p => lane(p, { state: { t: 11 } })
+  assert.equal(run(lane({ 40: ['cottage', { sea: 4 }] })).sea, 4); assert.equal(run(last({ 40: ['cottage', { sea: 4 }] })).sea, 0)
+  assert.equal(run(last({ 40: ['cottage', { sea: 4 }], 31: 'kelp' })).sea, 4); assert.equal(run(last({ 31: ['cottage', { sea: 4 }] })).sea, 4)
+})
 test('bell: wood from lived-in homes, seafolk from a strong current', () => {
   assert.equal(run(lane({ 0: 'bell', 1: ['cottage', { town: 1 }], 9: 'cottage' })).gained, 1)
   assert.equal(run(lane({ 40: 'bell', 22: 'cottage' })).sea, 1); assert.equal(run(lane({ 31: 'bell', 22: 'cottage' })).sea, 0)
@@ -76,7 +81,7 @@ test('folk move to the nearest home with room, and leave only if there is none',
 })
 test('3 endings', () => {
   const e = (town, sea) => S.ending(lane({ 0: ['cottage', { town }], 40: ['cottage', { sea }] }))
-  assert.deepEqual([e(12, 0), e(0, 15), e(8, 8), e(11, 7), e(12, 7)], ['shore', 'sea', 'slack', 'lost', 'shore']); assert.equal(GOAL.both, 8)
+  assert.deepEqual([e(12, 0), e(0, 16), e(8, 8), e(11, 7), e(12, 7)], ['shore', 'sea', 'slack', 'lost', 'shore']); assert.equal(GOAL.both, 8)
 })
 test('random play never breaks the rules, and the forecast always matches the tide', () => {
   const rnd = n => Math.floor(Math.random() * n)

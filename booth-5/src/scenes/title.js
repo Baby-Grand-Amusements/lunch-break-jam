@@ -14,7 +14,7 @@ export class Title extends Phaser.Scene {
     // A small finished town behind the menu, with the tide going in and out over it.
     const s = S.newRun({ seed: 2854, shore: 'creeks', pool: poolFor(0) })
     const kinds = ['cottage', 'lighthouse', 'cottage', 'chapel', 'mill', 'bell', 'oyster', 'cottage', 'net', 'boatyard', 'smoke', 'kelp', 'cottage', 'cottage']
-    ;[3, 5, 13, 15, 18, 22, 47, 24, 30, 37, 33, 42, 26, 40].forEach((i, k) => { s.tiles[i].b = { type: kinds[k], town: i < 27 ? 2 + k % 3 : 0, sea: i >= 27 ? 2 : 0 } })
+    ;[3, 5, 7, 15, 18, 22, 47, 11, 30, 37, 33, 42, 34, 40].forEach((i, k) => { s.tiles[i].b = { type: kinds[k], town: kinds[k] === 'cottage' && i < 27 ? 2 + k % 3 : 0, sea: kinds[k] === 'cottage' && i >= 27 ? 3 : 0 } })
     const b = this.board = new Board(this); b.setState(s)
     const L = [4, 2, 5, 3]; let k = 0
     const cycle = () => { const w = S.water(s, L[k++ % 4]); b.flood(w, .45); this.time.delayedCall(6500, () => { b.ebb(w, .5); this.time.delayedCall(2600, () => { b.streams = null; cycle() }) }) }
