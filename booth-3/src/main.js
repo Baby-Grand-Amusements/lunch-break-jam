@@ -58,6 +58,7 @@ const roomAt = m => { const c = Math.floor((m.x - A.HX) / A.RW), r = Math.floor(
 const doorAt = m => { if (!s.door || m.y < A.LOBBY.y + 4 || m.y > A.LOBBY.y + A.LOBBY.h) return null; const i = [0, 1].find(i => Math.abs(m.x - View.doorSpot(i).x) < 42); return i == null ? null : s.door.ids[i] }
 
 let press = null
+const sceneLen = () => UI.SCENE[s.over] || 0        // the ending plays before the card
 function input() {
   const m = mousePosScreen, hit = [...UI.btns()].reverse().find(b => m.x >= b.x && m.x < b.x + b.w && m.y >= b.y && m.y < b.y + b.h), moved = press && Math.hypot(m.x - press.x, m.y - press.y) > 7
   const live = app.screen == 'night' && !app.modal && !s.over
@@ -81,7 +82,10 @@ function input() {
   }
   if ((app.screen == 'night') && !app.modal && keyWasPressed('KeyR')) act(s.over ? 'restart' : 'menu')
   if (app.screen == 'title' && !app.modal && (keyWasPressed('Enter') || keyWasPressed('Space'))) { act(app.canContinue ? 'continue' : 'new'); return }
-  if (s.over && app.endT > 1.5 && !app.modal && keyWasPressed('Enter')) { act('new'); return }
+  if (s.over && app.screen == 'night' && !app.modal) {
+    if (app.endT < sceneLen()) { if (app.endT > .8 && (mouseWasPressed(0) || keyWasPressed('Enter') || keyWasPressed('Space'))) { app.endT = sceneLen(); return } }
+    else if (app.endT > sceneLen() + 1.5 && keyWasPressed('Enter')) { act('new'); return }
+  }
   // mouse
   const room = live ? roomAt(m) : null, person = live ? hit?.person || doorAt(m) || (room != null && !hit ? S.at(s, room)?.id : null) : null
   app.valve = live && hit?.valve != null ? hit.valve : null
@@ -144,11 +148,11 @@ function coach() { // one line of help, only while it is news
   if (n > 1 || s.over || app.modal || app.carry) return null
   if (!c.placed && s.door && s.t < 40) return 'Two people want a room and you can take one. Drag either of them upstairs. Hearts and bolts show who will mind.'
   if (!c.ran && c.placed) return 'You can plan with the clock stopped. Press Space or Resume to let the night run.'
-  if (s.ready && !c.sang) return 'You have a Thump, a Rumble, a Hum and a Tune linked. Press "Count them in" to start the Song, or leave it and go for Hush.'
+  if (s.ready && !c.sang) return 'You have a Thump, a Rumble, a Hum and a Tune linked. Press "Count them in" to start the Song, or wait: nobody new takes a room while they sing, and the last verse needs two of every part.'
   const sore = s.lodgers.find(l => l.net > 0 && l.temper > 14 && l.room != null)
   if (sore && !c.moved) return `${LODGERS[sore.id].short} hates that ${sore.worst?.type || 'noise'}. Follow the zigzag line to who makes it. Drag one of them elsewhere, or find a noise ${LODGERS[sore.id].short} likes to cover it.`
   if (!c.valve && s.t > 60 && s.t < 100) return 'The pipes carry sound between far rooms. Click a valve wheel to open or shut one.'
-  if (s.t > 372 && s.t < 400) return 'Nearly morning. For Hush, everyone must be asleep at six. An orange dot below marks who will stir before then. Cocoa sees them through.'
+  if (s.t > 372 && s.t < 400) return 'Nearly morning. For Hush, everyone must be asleep at six. The signs in the rooms show who will stir before then and who is still up. Cocoa sees them through.'
   if (!c.cup && s.t > 110 && s.t < 150) return 'Click a lodger to pour a cup. Cocoa makes them sleepy, coffee keeps them up and louder.'
   return null
 }
@@ -169,8 +173,9 @@ function render() { app.hot = app.focus; View.renderHouse(s, app) }
 function renderPost() {
   UI.begin(); app.tip = null
   if (app.screen == 'title') UI.titleScreen(app)
-  else { const c = app.carry; if (!c && app.preview) app.carry = app.mover; UI.night(s, app); app.carry = c; UI.coachBox(coach()) }
-  if (s.over && app.screen == 'night') { app.tip = null; UI.btns().length = 0; UI.endScreen(s, app) }
+  else if (s.over && app.endT < sceneLen()) UI.sceneCaption(s, app)
+  else if (!UI.SCENE[s.over]) { const c = app.carry; if (!c && app.preview) app.carry = app.mover; UI.night(s, app); app.carry = c; UI.coachBox(coach()) }
+  if (s.over && app.screen == 'night' && app.endT >= sceneLen()) { app.tip = null; UI.btns().length = 0; UI.endScreen(s, app) }
   if (app.modal) { app.tip = null; UI.btns().length = 0; ({ help: UI.helpScreen, book: UI.bookScreen, menu: UI.menuScreen })[app.modal](app) }
   UI.finish(app)
 }

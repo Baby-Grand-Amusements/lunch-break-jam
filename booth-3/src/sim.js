@@ -8,7 +8,8 @@ export const TUNE = {
   bangAt: 50, bangTime: 4, slamTime: 4,
   arrivals: [0, 42, 86, 132, 180, 230, 284, 338], patience: 34,
   napMin: 110, napMore: 60, beds: 9, strikes: 3, cupMax: 3, coffeeTime: 70,
-  songNeed: 100, songRate: .42, songPer: .08, songDecay: .35, bangKnock: 9, songLodgers: 4, verses: [4, 6, 8],
+  songNeed: 100, songRate: .7, songPer: .08, songDecay: .35, bangKnock: 9, songLodgers: 4, verses: [4, 6, 8],
+  each: [1, 1, 2], // the last verse wants two of every part
 }
 const TICK = .1
 
@@ -83,8 +84,9 @@ function arrive(s) {
   const here = new Set(s.lodgers.map(l => l.id))
   const can = s.pool.filter(id => !here.has(id) && !s.left.includes(id))
   if (!can.length) return
-  s.door = { ids: can.slice(0, 2), until: s.t + TUNE.patience }
   s.pool = [...can.slice(2), ...can.slice(0, 2)]
+  if (s.singing) { log(s, 'passed', can[0], { other: can[1] }); return } // nobody takes a room in that racket
+  s.door = { ids: can.slice(0, 2), until: s.t + TUNE.patience }
   log(s, 'door', s.door.ids[0], { other: s.door.ids[1] })
   const dog = get(s, 'biscuit')
   if (dog && dog.room != null && s.t > 0 && !s.found.includes('guard') && !dog.guard) {
@@ -280,6 +282,9 @@ export function place(s, id, room) {
 export function refuse(s) { if (!s.door || s.over) return false; log(s, 'refuse', s.door.ids[0], { other: s.door.ids[1] }); s.refused++; s.door = null; return true }
 export const verse = s => Math.min(2, s.song / TUNE.songNeed * 3 + 1e-6 | 0)
 export const partsNeeded = s => TUNE.verses[verse(s)]
+export const partCount = (s, type) => s.best ? s.best.keys.filter(k => s.sources.find(x => x.key == k)?.type == type).length : 0
+// which parts this verse is short of
+export const partsShort = s => TYPES.filter(t => partCount(s, t) < TUNE.each[verse(s)])
 export function countIn(s) { // the Song only starts when the porter says so
   if (s.over) return false
   if (s.singing) { s.singing = false; log(s, 'hushnow', null) }
@@ -440,7 +445,7 @@ function tick(s, dt) {
       const why = awakeBecause(s, l)
       if (l.net > 0) { if (!L.stays) l.temper += TUNE.temperUp * Math.min(l.net, 3) * dt; l.drowsy -= TUNE.sleepyLost * l.net * dt }
       else l.temper -= (TUNE.temperDown + (l.net < 0 ? TUNE.temperSoothe : 0)) * dt
-      if (!why) l.drowsy += (TUNE.sleepy + Math.min(3, -l.net) * TUNE.sleepySoothe) * (L.fast || 1) * (ng.some(r => at(s, r)?.id == 'ames') ? 2 : 1) * (s.near.includes(l.id) ? .5 : 1) * dt
+      if (!why) l.drowsy += drowsing(s, l) * dt
       else if (why == 'dough' || why == 'coffee') l.drowsy = Math.min(l.drowsy, 40)
       l.drowsy = Math.max(0, l.drowsy)
       if (l.drowsy >= 100 && !why) sleep(s, l)
@@ -455,10 +460,10 @@ function tick(s, dt) {
   if (s.songOn) {
     const n = s.best.keys.length
     s.broken = 0; s.sang = 1; s.peak = Math.max(s.peak, n)
-    s.stalled = n < partsNeeded(s)
+    s.stalled = n < partsNeeded(s) || partsShort(s).length > 0
     if (!s.stalled) {
       const v = verse(s)
-      s.song += (TUNE.songRate + TUNE.songPer * (n - partsNeeded(s))) * (s.groove.includes('corvina') ? 1.5 : 1) * dt
+      s.song += (TUNE.songRate + TUNE.songPer * Math.max(0, n - partsNeeded(s))) * (s.groove.includes('corvina') ? 1.5 : 1) * dt
       if (verse(s) > v) log(s, 'verse', null, { n: verse(s) + 1, need: partsNeeded(s) })
     }
     if (s.song >= TUNE.songNeed) return end(s, 'chorus')
@@ -469,6 +474,11 @@ function tick(s, dt) {
   }
   if (s.t >= NIGHT - 1e-6) { s.t = NIGHT; const h = hush(s); end(s, h.ok ? 'hush' : 'dawn') }
 }
+// how fast somebody with nothing to keep them up gets sleepy, and when that would have them asleep
+const drowsing = (s, l) => (TUNE.sleepy + Math.min(3, -l.net) * TUNE.sleepySoothe) * (LODGERS[l.id].fast || 1) * (neighbors(l.room).some(r => at(s, r)?.id == 'ames') ? 2 : 1) * (s.near.includes(l.id) ? .5 : 1)
+export const offAt = (s, l) => s.t + (100 - l.drowsy) / drowsing(s, l)
+// asleep now, but due to wake by themselves before six
+export const stirsBeforeSix = (s, l) => l.asleep && l.stir < NIGHT && l.id != 'echo' && !(l.id == 'quill' && l.novel)
 export function hush(s) {
   const n = s.lodgers.length, asleep = s.lodgers.filter(l => l.asleep).length
   return { n, asleep, ok: n >= TUNE.beds && asleep == n }

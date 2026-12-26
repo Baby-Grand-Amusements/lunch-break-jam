@@ -27,29 +27,31 @@ Two people come to the door at a time and you can take one. Every lodger makes a
 | M | Sound on or off |
 | Esc | Menu, with restart in it. After a night ends, R plays the same house again |
 
-**Run length:** a full night is 8 minutes at normal speed, plus any pausing. A Chorus win ends the night early: the test script's wins mostly took 4 to 7 minutes, the fastest a bit over 3, and the script never stops to think. Speeds 2x and 3x shorten all of that. These times come from scripts; nobody has timed a person playing.
+**Run length:** a full night is 8 minutes at normal speed, plus any pausing. A Chorus win ends the night early: the test script's wins took from a bit over 4 minutes to just under 8, typically about 6, and the script never stops to think. Speeds 2x and 3x shorten all of that. These times come from scripts; nobody has timed a person playing.
 
 The night saves as you go, so you can close the tab and come back to it. Four more lodgers and eight secrets are there to find, and they stay found.
 
 ## Two ways to win
 
-1. **Hush.** Nine beds filled and everybody asleep at 6:00. Sleepers stir after two or three hours, so the end of the night has to be planned.
-2. **The Chorus.** The four noises are also beat, bass, chords and melody. Link one of each in earshot, with at least four lodgers who aren't annoyed, then count them in. The three verses need 4, 6 and 8 parts. The panel shows which parts are locked in, and why the others aren't.
+1. **Hush.** Nine beds filled and everybody asleep at 6:00. Sleepers stir after two or three hours, so the end of the night has to be planned. From four o'clock the rooms themselves say who will stir and when, and who is up for a reason of their own.
+2. **The Chorus.** The four noises are also beat, bass, chords and melody. Link one of each in earshot, with at least four lodgers who aren't annoyed, then count them in. The first verse needs 4 parts, the second 6, and the last two of every kind. Nobody new takes a room while the house is singing, so you choose between starting now with what you have and waiting for the voices you're missing. You can stop the Song to let people in, but the meter drains.
 
-They pull against each other. The Song makes everyone in it louder, which is what keeps the rest of the house awake.
+They pull against each other. The Song makes everyone in it louder, which is what keeps the rest of the house awake, and every hour spent singing is beds not filled.
 
 You lose if three people walk out. Reaching morning with neither win is "An ordinary night".
 
-**How I know both work:** `tools/bots.mjs` plays whole nights with simple strategies. Out of 60 houses each, on the final rules:
+**How I know both work:** `tools/bots.mjs` plays whole nights with simple strategies. Wins out of 60 houses each, on the final rules:
 
 | Strategy | First lodgers only | Everything unlocked |
 | --- | --- | --- |
-| Plays for Hush | 30 Hush | 33 Hush |
-| Plays for the Chorus | 54 Chorus | 47 Chorus |
-| Random rooms, nothing else | 0 wins | 2 Hush |
-| Does nothing | 0 wins | 0 wins |
+| Careful, playing for Hush | 30 | 33 |
+| Careful, playing for the Chorus | 27 | 21 |
+| Newcomer, playing for Hush and acting on the signs in the rooms | 18 | 12 |
+| Newcomer, pressing "Count them in" whenever it's offered | 19 | 16 |
 
-I also ran whole nights in the browser, with the script giving its orders through mouse and keyboard (all but the pipe valves, which the interface checks cover): a Chorus win, two Hush wins, two ordinary mornings and a loss.
+The newcomer goes by the hearts and bolts showing right now and moves people only once they're cross. Placing people at random won 2 of 60 nights with everything unlocked.
+
+I also ran whole nights in the browser on the final version, with the script giving its orders through mouse and keyboard (all but the pipe valves, which the interface checks cover): two Chorus wins, two Hush wins and three ordinary mornings.
 
 ## Three reactions I'm proud of
 
@@ -60,14 +62,26 @@ I also ran whole nights in the browser, with the script giving its orders throug
 ## What I tested
 
 - Installed with `npm ci` and built from a clean clone. The build ran from a nested subfolder with no errors and no outside requests.
-- 16 interface checks in the browser: placing by keyboard, valves, swapping, cocoa, speeds, sound off, menu, and closing the page and carrying on.
-- 57,134 steps of play, with random orders thrown in, checked for broken rules, including that a saved night continues exactly like one that was never closed.
+- 18 interface checks in the browser: placing by keyboard, valves, swapping, cocoa, speeds, sound off, menu, closing the page and carrying on, and skipping an ending.
+- 57,539 steps of play, with random orders thrown in, checked for broken rules, including that a saved night continues exactly like one that was never closed.
 - The music, by its numbers, in two songs (one major, one minor) at four sizes of band: the tempo measured from the sound matches the score, 98 to 99% of it is in key, and the loudest mix peaks at 0.94 of full scale, so it doesn't clip.
 
 ## Broken, unfinished or unknown
 
 - **Nobody has listened to it yet.** There are no speakers where I built it. The numbers say it's in time and in tune, not that it sounds good.
-- **No person has played it yet.** Every test was a script or a screenshot.
-- The Chorus is easier than Hush, at least for my scripts.
-- The frame rate on a real graphics card is untested. The game's own code takes about 2 ms a frame.
+- **As far as I know, no person has played a whole night by hand.** My tests were scripts and screenshots, and the organizer's nights were played by strategies too.
+- With everything unlocked, the Chorus is harder than Hush for my careful script: 19 of its 60 nights there ended with three people walking out.
 - It's made for a laptop screen and a mouse or keyboard. Touch isn't supported.
+
+## The revision
+
+What I changed after the organizer's notes:
+
+1. **The Chorus asks for a decision.** Nobody new takes a room while the house is singing, and the last verse needs two of every part. The panel says which part is short and where another could come from. Pressing "Count them in" blindly used to win 29 of my 40 test nights; now it wins about a third.
+2. **The last hours of Hush are readable.** From four o'clock each room shows when its sleeper will stir, or why somebody is still up. The rules of Hush didn't change. A scripted newcomer who acts on the signs wins 18 of 60 instead of 3.
+3. **The endings play.** The street lights up window by window and leans out to listen; the sun comes up over the sleeping house. Then the card. A click skips ahead.
+4. **The faces are back.** While the Song is on, its lines are thin and run behind people. Point at somebody to see theirs in full.
+5. **Fixed:** the end card shows every discovery, in two columns when there are many.
+6. **"Coming up"** replaces the help text when the door is empty: arrivals, noises from outside and who would hate them, and who stirs next.
+
+What I turned down: making people outside the Song get cross much faster. I tried it at 1.6 and 2.2 times the speed and it barely changed how often blind pressing won, because nearly everyone in earshot joins in. One clear cost seemed better than two.

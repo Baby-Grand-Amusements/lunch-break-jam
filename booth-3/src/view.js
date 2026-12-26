@@ -9,7 +9,7 @@ const { HX, HY, RW, RH, SHAFT, LOBBY, PX, CELL, roomX, roomY } = A
 const V = (x, y) => vec2(x, -y)
 const colors = new Map
 export const C = (hex, a = 1) => { const k = hex + '|' + (a * 50 | 0); let c = colors.get(k); if (!c) { c = new Color(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), (a * 50 | 0) / 50); colors.set(k, c) } return c }
-let sheetTex, sceneTex, skyTex, skyTile, roomTex, wallTex, tiles = {}, roomTiles = [], sceneTile, wallTile
+let sheetTex, sceneTex, skyTex, skyTile, streetTile, roomTex, wallTex, tiles = {}, roomTiles = [], sceneTile, wallTile
 export const actors = new Map            // id -> where they are on screen
 const lit = Array(ROOMS).fill(0), beatOf = {}, shots = [], pops = []
 let car = null, emitters = {}, rainFx = null
@@ -29,7 +29,7 @@ export const sheetImage = () => sheetTex.image
 export function newHouse(s) {
   const k = A.paintSky(s), a = A.paintScene(s), b = A.paintRooms(s), c = A.paintWalls(s)
   if (!sceneTex) {
-    skyTex = tex(k); skyTile = new TileInfo(vec2(), vec2(k.width, k.height), skyTex); sceneTex = tex(a); roomTex = tex(b); wallTex = tex(c)
+    const st = A.paintStreet(); streetTile = new TileInfo(vec2(), vec2(st.width, st.height), tex(st)); skyTex = tex(k); skyTile = new TileInfo(vec2(), vec2(k.width, k.height), skyTex); sceneTex = tex(a); roomTex = tex(b); wallTex = tex(c)
     sceneTile = new TileInfo(vec2(), vec2(a.width, a.height), sceneTex); wallTile = new TileInfo(vec2(), vec2(c.width, c.height), wallTex)
     for (let i = 0; i < ROOMS * 2; i++) roomTiles.push(new TileInfo(vec2((i % 4) * RW * PX, (i / 4 | 0) * RH * PX), vec2(RW * PX, RH * PX), roomTex))
   } else { skyTex.updateData(k); sceneTex.updateData(a); roomTex.updateData(b); wallTex.updateData(c) }
@@ -140,6 +140,15 @@ export function renderHouse(s, app) {
   const t = performance.now() / 1000
   drawTile(V(640, 360), vec2(1280, 720), skyTile)
   if (s.t > 380) { const k = (s.t - 380) / 100; drawRectGradient(V(640, 360), vec2(1280, 720), C('#5a6fb0', k * .2), C('#ffa06b', k * .5)) } // morning comes
+  const E = A.STREET, end = s.over == 'hush' || s.over == 'chorus' ? app.endT : 0, sun = s.over == 'hush' ? Math.min(1, end / 4.6) : 0
+  if (sun) { // the sun comes up over a sleeping house
+    const e = sun * sun * (3 - 2 * sun), y = 470 - 300 * e
+    drawRectGradient(V(640, 360), vec2(1280, 720), C('#7fb4dc', e * .85), C('#ffc48a', e * .9))
+    setAdditiveBlendMode(true); spr('glow', 1060, y, 620, C('#ffb45e', .5 * e)); setAdditiveBlendMode(false)
+    drawCircle(V(1060, y), 92, C('#ffe9ad'))
+  }
+  if (end) drawTile(V(E.x + E.w / 2, E.y + E.h / 2), vec2(E.w, E.h), streetTile, new Color(1, 1, 1, Math.min(1, end / .5)), 0, false, new Color(sun * .16, sun * .09, sun * .02, 0))
+  if (s.over == 'chorus') street(end, t)
   drawTile(V(640, 360), vec2(1280, 720), sceneTile)
   for (let r = 0; r < ROOMS; r++) {
     const x = roomX(r) + RW / 2, y = roomY(r) + RH / 2, sz = vec2(RW, RH)
@@ -152,6 +161,8 @@ export function renderHouse(s, app) {
   // lift
   line({ x: shaftX, y: HY + 14 }, { x: shaftX, y: car - 88 }, 2.5, C('#7d7090'))
   rect(SHAFT.x + 8, car - 88, SHAFT.w - 16, 92, C('#c99a4a')); rect(SHAFT.x + 12, car - 84, SHAFT.w - 24, 82, C('#6b4a3a')); rect(SHAFT.x + 8, car + 1, SHAFT.w - 16, 5, C('#e9b949'))
+  if (sun) for (let r = 0; r < ROOMS; r++) { const x = roomX(r) + 89, y = roomY(r) + 52; rect(x - 12, y - 18, 24, 36, C('#ffd9a0', sun * .8)); line({ x, y: y - 18 }, { x, y: y + 18 }, 2, C('#a98d74', sun)); line({ x: x - 12, y: y + 2 }, { x: x + 12, y: y + 2 }, 2, C('#a98d74', sun)); setAdditiveBlendMode(true); spr('glow', x, y + 10, 190, C('#ffb266', sun * .34)); setAdditiveBlendMode(false) }
+  if (!end) links(s, app)
   // everybody
   for (const l of s.lodgers) if (l.id == 'cogg' && l.room != null) spr('machine', roomX(l.room) + 150, roomY(l.room) + RH - 13 - 52 - bobOf('cogg') * 2, CELL)
   if (s.door) s.door.ids.forEach((id, i) => { if (app.carry == id && app.dragging) return; const d = doorSpot(i); spr('case', d.x + 26, d.y - 52, CELL * .9); spr(id + 'stand', d.x, d.y - 52 - Math.abs(Math.sin(t * 2.4 + i * 2)) * 2.5, CELL) })
@@ -166,7 +177,11 @@ export function renderHouse(s, app) {
     for (const q of [pts[0], pts[pts.length - 1]]) { drawCircle(q, 19, C(A.INK)); drawCircle(q, 14, C(p.open ? '#f0b04a' : '#7d6a6a')); drawCircle(q, 7, C('#1d1430')) }
     const v = valvePos(p, i); spr('wheel', v.x, v.y, hot ? 44 : 38, C(p.open ? '#ffd451' : hot ? '#ffffff' : '#c9b9b9'), p.open ? t * .5 : 0)
   })
-  sound(s, app, t)
+  if (!end) sound(s, app, t)
+  if (s.over == 'chorus') for (let i = 0; i < 26; i++) { // the tune gets out of the house
+    const k = (end * .22 + i * .381) % 1, up = end - i * .12; if (up < 0) continue
+    const x = i % 2 ? HX + 40 + (i * 137) % 700 : E.x + 30 + (i * 89) % 380, ty = TYPES[i % 4]; spr('i_' + ty, x + Math.sin(t * 2 + i) * 14, 560 - k * 520, 20, C(TYPE[ty].color, Math.sin(k * PI) * .9))
+  }
   for (const p of pops) { const k = p.t / p.life; spr(p.name, p.x, p.y - 26 * Math.sin(Math.min(1, k * 1.6) * PI / 2), 24 + 10 * Math.sin(Math.min(1, k * 4) * PI), C(p.color, Math.min(1, (1 - k) * 2))) }
   if (app.kb != null) { const [x, y, w, h] = app.kb >= 0 ? [roomX(app.kb), roomY(app.kb), RW, RH] : [doorSpot(-1 - app.kb).x - 38, LOBBY.y + 30, 80, 108]; outline(x + 5, y + 5, w - 10, h - 10, 3, C('#fff6dc', .6 + .4 * Math.sin(t * 6))) }
 }
@@ -182,10 +197,24 @@ function arrow(pts, color, a) { // which way it is going
   const ux = (q.x - p.x) / L, uy = (q.y - p.y) / L, tri = k => [V(p.x + ux * 9 * k, p.y + uy * 9 * k), V(p.x - ux * 6 * k - uy * 8 * k, p.y - uy * 6 * k + ux * 8 * k), V(p.x - ux * 6 * k + uy * 8 * k, p.y - uy * 6 * k - ux * 8 * k)]
   drawPoly(tri(1.35), C(A.INK, a)); drawPoly(tri(.95), C(color, a))
 }
+// everybody across the way throws a window open and leans out to listen
+function street(end, t) {
+  A.STREET.windows.forEach((w, i) => {
+    const k = Math.min(1, Math.max(0, (end - .35 - (i * 7 % A.STREET.windows.length) * .085) / .3)); if (!k) return
+    rect(w.x - 12, w.y - 18, 24, 36, C('#ffdc8c', k)); for (const d of [-1, 1]) rect(w.x + d * (13 + 4 * k) - 4 * k, w.y - 19, 8 * k, 38, C('#8a6f9c'))
+    if (i % 5 != 4) { const y = w.y + 9 - 7 * k - Math.abs(Math.sin(beat() * PI / 2 + i)) * 4, x = w.x + Math.sin(beat() * PI / 2 + i) * 1.6; drawCircle(V(x, y + 14), 19, C(['#b8506a', '#3f8f86', '#5a6cb8', '#c98a3a'][i % 4], k)); drawCircle(V(x, y), 13, C(['#f0c3a5', '#c98d63', '#8a5a3c', '#e0a988'][i * 3 % 4], k)); drawCircle(V(x, y - 5), 11, C(['#3a2430', '#d9d3e6', '#6b3f2a'][i % 3], k)); drawCircle(V(x, y + 1), 10, C(['#f0c3a5', '#c98d63', '#8a5a3c', '#e0a988'][i * 3 % 4], k)) }
+    rect(w.x - 15, w.y + 18, 30, 5, C('#8d83b5'))
+    setAdditiveBlendMode(true); spr('glow', w.x, w.y, 92, C('#ffb84f', .3 * k)); setAdditiveBlendMode(false)
+  })
+}
+// The Song's links: thin gold, behind the people. Point at somebody and only theirs are drawn, in color, by sound()
+function links(s, app) {
+  if (!(s.songOn || s.ready) || app.focus) return
+  const src = new Map((s.sources || []).map(x => [x.key, x]))
+  for (const [a, b] of s.best.edges) { const x = src.get(a), l = S.get(s, b); if (x && l?.room != null) thread(wayBetween(s, x, l), '#ffd451', 2, s.songOn ? .3 + .1 * Math.sin(beat() * PI * 2) : .4, 0) }
+}
 function sound(s, app, t) {
   const f = app.focus, src = new Map((s.sources || []).map(x => [x.key, x]))
-  // the Song's links, in gold
-  if (s.songOn || s.ready) for (const [a, b] of s.best.edges) { const x = src.get(a), l = S.get(s, b); if (x && l?.room != null) thread(wayBetween(s, x, l), '#ffd451', s.songOn ? 5 : 3, s.songOn ? .5 + .2 * Math.sin(beat() * PI * 2) : .4, 0, t) }
   for (const l of s.lodgers) if (l.room != null) for (const h of l.hears || []) {
     const x = src.get(h.key); if (!x) continue
     const mine = f && (l.id == f || h.key == f || h.by == f)
@@ -196,7 +225,8 @@ function sound(s, app, t) {
     if (a) { const w = wayBetween(s, x, l); thread(w, TYPE[h.type].color, mine ? 4 : 2.5, a, h.op, t); if (mine || h.op < 0) arrow(w, TYPE[h.type].color, mine ? 1 : .7) }
   }
   setAdditiveBlendMode(true)
-  for (const q of shots) { if (f && q.to != f && q.key != f) continue; const p = along(q.pts, q.k), a = (q.op || q.key == f ? .95 : .4) * Math.min(1, (1 - q.k) * 4); spr('glow', p.x, p.y, 34, C(TYPE[q.type].color, a)) }
+  const quiet = s.songOn && !f ? .5 : 1 // so the faces show
+  for (const q of shots) { if (f && q.to != f && q.key != f) continue; const p = along(q.pts, q.k), a = quiet * (q.op || q.key == f ? .95 : .4) * Math.min(1, (1 - q.k) * 4); spr('glow', p.x, p.y, 34, C(TYPE[q.type].color, a)) }
   setAdditiveBlendMode(false)
-  for (const q of shots) { if (f && q.to != f && q.key != f || !q.op && q.key != f) continue; const p = along(q.pts, q.k); spr('i_' + q.type, p.x, p.y, 17, C(TYPE[q.type].color, Math.min(1, (1 - q.k) * 4))) }
+  for (const q of shots) { if (f && q.to != f && q.key != f || !q.op && q.key != f || quiet < 1 && q.op > 0) continue; const p = along(q.pts, q.k); spr('i_' + q.type, p.x, p.y, 17, C(TYPE[q.type].color, Math.min(1, (1 - q.k) * 4))) }
 }
