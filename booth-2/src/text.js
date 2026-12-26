@@ -13,11 +13,15 @@ export const LANDINFO = {
 }
 const A = ['Oster', 'Wen', 'Quill', 'Marrow', 'Tarn', 'Pell', 'Hob', 'Sedge', 'Finch', 'Gull', 'Morrow', 'Thistle', 'Ember', 'Low', 'Bram', 'Candle', 'Nettle', 'Rook', 'Salt', 'Widow', 'Otter', 'Lark', 'Copper', 'Mist']
 const B = ['by', 'wick', 'ham', 'ford', 'combe', 'stead', 'mere', 'holt', 'ley', 'den', 'worth', 'fell']
-export const place = (s, i) => { let n = Math.imul(s.seed + i * 131 + 7, 2654435761) >>> 0; n = (n ^ (n >>> 13)) >>> 0; return A[n % A.length] + B[(n >>> 8) % B.length] }
+const named = {}
+export const place = (s, i) => (named.seed === s.seed ? named : Object.assign(named, { seed: s.seed, list: nameAll(s) })).list[i]
+// No two places on a map share a name.
+function nameAll(s) { const used = new Set(); return s.hex.map((_, i) => { let k = 0, n; do n = coin(s, i + 997 * k++); while (used.has(n)); used.add(n); return n }) }
+const coin = (s, i) => { let n = Math.imul(s.seed + i * 131 + 7, 2654435761) >>> 0; n = (n ^ (n >>> 13)) >>> 0; return A[n % A.length] + B[(n >>> 8) % B.length] }
 export const title = (s, i) => { const l = s.hex[i].land, p = place(s, i); return ['plain'].includes(l) ? p : l === 'woods' ? p + ' Woods' : l === 'mountain' ? p + ' Peak' : p + ' ' + { mill: 'Mill', chapel: 'Chapel', mine: 'Mine', market: 'Market', fort: 'Fort', inn: 'Inn', stones: 'Stones' }[l] }
 export const ENDINGS = {
   open:    { name: 'The Open Border', win: true, text: 'So much of the border is shared that nobody can say where it is. The two crowns abolish it over supper. They abolish your job, too. You have never been so pleased to be out of work.', hint: 'Win by crossing the threads.' },
-  crease:  { name: 'The Crease', win: true, text: 'One morning a flag goes up in a place that’s on nobody’s map. Two armies unroll their charts, find nothing there to invade, and go home. The new country needs a cartographer.', hint: 'Win by parting the threads.' },
+  crease:  { name: 'The Crease', win: true, text: 'A year on, the flag is still up, in a place that’s on nobody’s map. Two armies unroll their charts, find nothing there to invade, and go home. The new country needs a cartographer.', hint: 'Win by parting the threads.' },
   free:    { name: 'The Free City', win: true, text: 'Half shared ground, half secret country, and the two have grown into each other. The crowns write to ask whether they might visit. You draw it a border of its own, and leave it open.', hint: 'Win a third way. Some maps are both.' },
   war:     { name: 'War', text: 'One crown has had enough of your maps and marches. By spring the border is wherever the mud stops.', hint: 'Let a crown’s mood run out.' },
   found:   { name: 'Found out', text: 'The two surveyors meet, compare maps, and start to laugh. Then they stop. It’s the first thing both crowns have agreed on in years, and it’s about you.', hint: 'Let suspicion fill up.' },

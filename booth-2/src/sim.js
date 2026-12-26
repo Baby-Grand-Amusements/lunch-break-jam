@@ -2,7 +2,7 @@
 // the live forecast and for the real year-end, so the forecast never lies.
 export const ROWS = 8, COLS = 11, YEARS = 12
 const T = globalThis.TUNE || {}
-export const NEED_COMMONS = T.commons ?? 14, NEED_CITIZENS = T.citizens ?? 20, GREED = T.greed ?? 1, ALARM = T.alarm ?? 2
+export const GREED = T.greed ?? 1, ALARM = T.alarm ?? 2, FLAG_PATIENCE = T.fc2 ?? 2, FLAG_SIGHT = T.fs ?? 1, FLAG_INK = T.fi ?? 3
 export const CALM = 5, MAX = 10
 export const SIDES = ['W', 'E']
 
@@ -185,7 +185,8 @@ export function resolve(s0) {
   for (const side of SIDES) {
     const other = side === 'W' ? 'E' : 'W', k = s.rulers[side], it = s.intent[side]
     const want = s.want[side] + (it.kind === 'parade' ? 3 : 0), diff = show[side] - want
-    let d = diff >= 0 ? 1 : -Math.min(T.cap ?? 9, Math.ceil(-diff / (T.per ?? 6)))
+    // With a flag up, each crown half suspects the other, and waits to see.
+    let d = diff >= 0 ? 1 : -Math.min(s0.flag ? FLAG_PATIENCE : T.cap ?? 9, Math.ceil(-diff / (T.per ?? 6)))
     if (k === 'pim') d *= 2
     add(side, d, diff >= 0 ? 'has the land it wants' : `${-diff} short of what it wants`)
     if (k === 'bram' && show[other] > show[side]) add(side, -1, 'the other map looks bigger')
@@ -233,7 +234,7 @@ export function resolve(s0) {
     if (!l.drunk) for (let c = 0; c < COLS; c++) {
       const i = id(l.row, c)
       if (st[i] !== 'O' || s0.hex[i].land === 'mountain' || hidden(s0, i, st, l.side)) continue
-      const n = Math.max(1, s0.hex[i].houses) * (T.sight ?? 1)
+      const n = Math.max(1, s0.hex[i].houses) * (s0.flag ? FLAG_SIGHT : 1)
       seen += n; l.seen.push(i); ev.push({ t: 'seen', i, n, side: l.side })
     }
   }
@@ -257,21 +258,47 @@ export function resolve(s0) {
   const split = splits(s0, st)
   for (const side of SIDES) {
     const mines = s.hex.filter((h, i) => h.land === 'mine' && (st[i] === side || 'XC'.includes(st[i]))).length
-    s.want[side] += (split ? 0 : GREED) + mines
+    s.want[side] += (split || s.year % s.greedEvery ? 0 : GREED) + (s.year % s.greedEvery ? 0 : mines)
   }
   const st2 = statuses(s)
   const out = { events: ev, mood, show, looks, seen, gossip, smoke, quarrels, alarm, suspicion: susp, split, commons: commons(s), citizens: citizens(s, st2), inkBonus: ink }
   s.ending = null
+  // Enough people raise a flag. A flag is a target: they have to last one more year under it.
+  const raised = !s0.flag && out.citizens >= s.need.citizens
+  out.raised = raised; out.lowered = s0.flag && out.citizens < s.need.citizens
+  if (raised) s.capital = capital(s, st2)
+  s.flag = raised || (s0.flag && !out.lowered)
   // Disaster beats triumph: a country that's found out on its last night isn't one.
   if (s.mood.W === 0 || s.mood.E === 0) s.ending = 'war'
   else if (s.suspicion >= MAX) s.ending = 'found'
-  else if (out.citizens >= s.need.citizens) s.ending = 'crease'
+  else if (s0.flag && out.citizens >= s.need.citizens) s.ending = 'crease'
   else if (out.commons >= s.need.commons) s.ending = 'open'
   else if (freeCity(s, st2, out)) s.ending = 'free'
-  else if (s.year >= YEARS) s.ending = 'pension'
+  else if (s.year >= YEARS && !(raised && s.year === YEARS)) s.ending = 'pension'
   out.next = s
   out.saved = has(s, 'blotter') ? Math.min(6, inkLeft(s0)) : 0
   return out
+}
+// Where the flag stands: the fullest hex, and it stays put while that hex is still in the Crease.
+export function capital(s, st = statuses(s)) {
+  if (s.flag && s.capital !== undefined && st[s.capital] === 'O') return s.capital
+  let best = -1, n = 0
+  s.hex.forEach((h, i) => { const v = h.houses + (SETTLES.includes(h.land) ? .5 : 0); if (st[i] === 'O' && h.houses && v > n) { n = v; best = i } })
+  return best
+}
+// What would raise this crown's mood this year, most useful first.
+export function wishes(s, side, o, st = statuses(s)) {
+  const L = [], it = s.intent[side], short = s.want[side] + (it.kind === 'parade' ? 3 : 0) - o.show[side], shows = i => st[i] === side || 'XC'.includes(st[i])
+  if (it.kind === 'covet' && !shows(it.hex)) L.push({ t: 'covet', hex: it.hex })
+  if (short > 0) L.push({ t: 'land', n: short })
+  s.hex.forEach((h, i) => {
+    const [r, c] = rc(i), line = (side === 'W' ? s.w : s.e)[r]
+    if (h.land === 'stones' && line !== c && line !== c + 1) L.push({ t: 'stones', hex: i, d: Math.min(Math.abs(line - c), Math.abs(line - c - 1)) })
+    if (h.land === 'market' && !'XC'.includes(st[i])) L.push({ t: 'market', hex: i, d: 1 })
+  })
+  if (o.events.some(e => e.t === 'brawl')) L.push({ t: 'brawl' })
+  if (o.alarm) L.push({ t: 'alarm' })
+  return L.filter(w => w.d === undefined || w.d <= 3)
 }
 // Not advertised: common ground on the edge of a half-grown country.
 function freeCity(s, st, o) {
@@ -284,27 +311,47 @@ export function endYear(s0) {
   s.w0 = s.w.slice(); s.e0 = s.e.slice()
   if (s.ending) return out
   s.year++
-  s.ink = s.baseInk - (has(s, 'blotter') ? 1 : 0) + out.inkBonus + out.saved
+  s.ink = s.baseInk - (has(s, 'blotter') ? 1 : 0) + out.inkBonus + out.saved + (s.flag ? FLAG_INK : 0)
   for (const side of SIDES) if (!(s.rulers[side] === 'halvard' && s0.year % 2 === 0)) s.surveyor[side] = nextRow(s.surveyor[side])
+  if (out.raised) out.corrected = correct(s)
   planIntents(s)
   if ([3, 6, 9].includes(s.year)) s.offer = shuffle(s, Object.keys(TOOLS).filter(t => !has(s, t))).slice(0, 3)
+  return out
+}
+// A flag gets noticed. One crown sends its map back with your fullest row claimed outright.
+function fullest(s, st, skip = []) {
+  return [...Array(ROWS).keys()].filter(r => !skip.includes(r))
+    .map(r => [s.hex.reduce((n, h, i) => n + (rc(i)[0] === r && st[i] === 'O' ? h.houses : 0), 0), r]).sort((a, b) => b[0] - a[0] || a[1] - b[1])
+}
+function correct(s) {
+  const out = []
+  const [[, row], [n2, row2]] = fullest(s, statuses(s))
+  // The crown that's shorter of land claims the fullest row. The other sends someone to the next.
+  const side = s.want.W - shown(s, 'W') >= s.want.E - shown(s, 'E') ? 'W' : 'E', other = side === 'W' ? 'E' : 'W'
+  if (side === 'W') s.w[row] = s.e[row]; else s.e[row] = s.w[row]
+  out.push({ side, row, claimed: true }, { side: other, row: n2 ? row2 : row })
+  s.w0 = s.w.slice(); s.e0 = s.e.slice(); s.claims = out
   return out
 }
 export function takeTool(s, t) {
   s.tools.push(t); s.offer = null
   if (t === 'blotter') s.ink -= 1
 }
-export const BASE_INK = T.ink ?? 6
 export const LEVELS = [
-  { name: 'Clerk', text: 'A forgiving first posting.', commons: 11, citizens: 17, ink: 6, mood: 6 },
-  { name: 'Surveyor', text: 'Both goals are further off.', commons: 14, citizens: 20, ink: 6, mood: 6 },
-  { name: 'Cartographer', text: 'As Surveyor, with 5 ink a year.', commons: 14, citizens: 20, ink: 5, mood: 6 },
-  { name: 'Royal Cartographer', text: 'As Cartographer. Both crowns start sour, at mood 5.', commons: 14, citizens: 20, ink: 5, mood: 5 },
+  { name: 'Clerk', text: 'A forgiving first posting. The crowns are patient and slow to want more.', commons: 11, citizens: 14, ink: 6, mood: 6, slack: 3, greedEvery: 2, kind: true },
+  { name: 'Surveyor', text: 'The crowns want more land every year, and both goals are further off.', commons: 16, citizens: 14, ink: 6, mood: 6, slack: 1 },
+  { name: 'Cartographer', text: 'As Surveyor, with 5 ink a year.', commons: 16, citizens: 12, ink: 5, mood: 6, slack: 1 },
+  { name: 'Royal Cartographer', text: 'As Cartographer. Both crowns start sour, with nothing to spare.', commons: 16, citizens: 12, ink: 5, mood: 5, slack: 0 },
 ]
-const rules = l => ({ commons: NEED_COMMONS, citizens: NEED_CITIZENS, ink: BASE_INK, mood: 6, ...(l === undefined ? {} : LEVELS[l]) })
+const rules = l => ({ greedEvery: 1, kind: false, ...LEVELS[l], ...T.level })
 
 function planIntents(s) {
   const st = statuses(s)
+  if (s.flag) {
+    // Everyone has seen the flag. One crown watches the row it has claimed, the other checks the next fullest.
+    for (const c of s.claims) s.intent[c.side] = { kind: 'census', row: c.row, flag: true, claimed: !!c.claimed }
+    return
+  }
   for (const side of SIDES) {
     const prev = s.intent[side]?.kind, x = rand(s)
     let kind = x < .42 ? 'covet' : x < .62 ? 'garrison' : x < .82 ? 'census' : 'parade'
@@ -329,9 +376,10 @@ function planIntents(s) {
 }
 
 export function newGame(seed, level) {
-  const L = rules(level)
-  const s = { v: 1, seed, level: level ?? 1, need: { commons: L.commons, citizens: L.citizens }, baseInk: L.ink, rng: seed | 0, year: 1, ink: L.ink, mood: { W: L.mood, E: L.mood }, want: { W: 0, E: 0 }, suspicion: 0, tools: [], intent: {}, log: [], ending: null, offer: null, waxUsed: false }
-  const rl = shuffle(s, Object.keys(RULERS)); s.rulers = { W: rl[0], E: rl[1] }
+  const L = rules(level ?? 1)
+  const s = { v: 1, seed, level: level ?? 1, need: { commons: L.commons, citizens: L.citizens }, baseInk: L.ink, greedEvery: L.greedEvery, flag: false, rng: seed | 0, year: 1, ink: L.ink, mood: { W: L.mood, E: L.mood }, want: { W: 0, E: 0 }, suspicion: 0, tools: [], intent: {}, log: [], ending: null, offer: null, waxUsed: false }
+  // First postings get the gentler rulers.
+  const rl = shuffle(s, Object.keys(RULERS).filter(k => !L.kind || !['bram', 'pim'].includes(k))); s.rulers = { W: rl[0], E: rl[1] }
   s.hex = Array.from({ length: ROWS * COLS }, () => ({ land: 'plain', heat: 0, houses: 0, common: false, graves: false }))
   const cells = shuffle(s, s.hex.map((_, i) => i))
   const near = cells.filter(i => { const c = rc(i)[1]; return c >= 2 && c <= 8 })
@@ -350,7 +398,11 @@ export function newGame(seed, level) {
   s.w = []; let x = 5 + Math.round(rand(s))
   for (let r = 0; r < ROWS; r++) { x = Math.max(4, Math.min(7, x + Math.floor(rand(s) * 3) - 1)); s.w.push(x) }
   s.e = s.w.slice(); s.w0 = s.w.slice(); s.e0 = s.e.slice()
-  for (const side of SIDES) s.want[side] = shown(s, side) + 1
+  // King Bram never starts with the smaller map: he'd sulk about it before you'd done anything.
+  const sulks = () => SIDES.some(k => s.rulers[k] === 'bram' && shown(s, k) < shown(s, k === 'W' ? 'E' : 'W'))
+  if (sulks()) s.rulers = { W: s.rulers.E, E: s.rulers.W }
+  if (sulks()) for (const k of SIDES) if (s.rulers[k] === 'bram') s.rulers[k] = rl[2]
+  for (const side of SIDES) s.want[side] = shown(s, side) - L.slack
   const top = Math.floor(rand(s) * 3)
   s.surveyor = { W: { row: top, dir: 1 }, E: { row: ROWS - 1 - Math.floor(rand(s) * 3), dir: -1 } }
   // Year one always opens with a real dilemma: both crowns covet the same place.
