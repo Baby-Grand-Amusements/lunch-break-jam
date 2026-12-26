@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { C, hex, weatherIcon, canvas } from './art.js';
 import { txt, panel, button, F } from './ui.js';
-import { setup, VW, VH } from './view.js';
+import { setup, cover } from './view.js';
 import { save, store } from './save.js';
 import { WINTERS, RIVERS } from './data.js';
 import { Board, cx, cy } from './board.js';
@@ -17,8 +17,7 @@ export class Title extends Phaser.Scene {
     S.saw(s, S.idx(3, 6)); S.saw(s, S.idx(1, 6));
     for (const [x, y, n] of [[8, 6, 3], [9, 6, 5], [10, 6, 4]]) for (let k = 0; k < n; k++) { s.laid = {}; S.lay(s, S.idx(x, y)); }
     this.board = new Board(this); this.board.bind(s); this.s = s; this.board.snow.start(); this.run_ = S.startDay(s, 5); this.acc = 0; this.ice0 = s.ice.slice();
-    this.add.rectangle(0, 0, VW, VH, 0x1b2333, 0.28).setOrigin(0).setDepth(1300);
-    this.add.rectangle(948, 0, VW, VH, 0x1b2333, 1).setOrigin(0).setDepth(1300);
+    cover(this, 0x1b2333, 0.28, 1300);
     const D = 2000; panel(this, 262, 78, 420, 350, { depth: D });
     txt(this, 470, 100, 'Frost Fair', 74, { font: F.head, ox: 0.5, depth: D + 1 });
     this.add.graphics().setDepth(D + 1).lineStyle(1.5, hex(C.ink)).lineBetween(300, 194, 640, 194).lineBetween(300, 197, 640, 197);
@@ -27,7 +26,7 @@ export class Title extends Phaser.Scene {
     if (save.run) { button(this, 312, 304, 158, 58, { label: 'Carry on', sub: `Day ${save.run.day}, ${RIVERS[save.run.river].name}`, fill: '#e9b44c', size: 20, center: true, font: F.head, depth: D + 1, click: () => go(true) }); button(this, 474, 304, 158, 58, { label: 'New fair', sub: 'Leaves the old one', size: 20, center: true, font: F.head, depth: D + 1, click: () => go(false) }); }
     else button(this, 362, 304, 218, 58, { label: 'Open the fair', fill: '#e9b44c', size: 25, center: true, font: F.head, depth: D + 1, click: () => go(false) });
     const w = () => WINTERS[save.winter]; const lab = txt(this, 470, 374, '', 18, { font: F.head, ox: 0.5, depth: D + 1 }), sub = txt(this, 470, 396, '', 14, { ox: 0.5, depth: D + 1 });
-    const show = () => { lab.setText(w().name); sub.setText(`${w().text} ${w().gold} gold, or ${w().grand} grandeur.`); }; show();
+    const show = () => { lab.setText(w().name); sub.setText(`${w().text} ${w().gold} gold, or ${w().grand} grandeur and rising.`); }; show();
     if (save.unlocked > 0) for (const [d, x, s2] of [[-1, 300, '<'], [1, 612, '>']]) button(this, x, 372, 30, 30, { label: s2, center: true, depth: D + 1, click: () => { save.winter = Phaser.Math.Clamp(save.winter + d, 0, save.unlocked); store(); snd?.play('click'); show(); } });
     // side bill: endings found
     panel(this, 962, 78, 304, 350, { depth: D }); txt(this, 1112, 96, 'Endings Found', 26, { font: F.head, ox: 0.5, depth: D + 1 });

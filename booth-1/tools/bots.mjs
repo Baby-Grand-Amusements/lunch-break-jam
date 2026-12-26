@@ -78,6 +78,7 @@ export const PLANS = {
       if (s.day >= 8) for (const t of inside) while (s.blocks > 2 && !s.water[t] && s.ice[t] < 9 && S.patch(s, t)); },
     during(s, run) { live(s, run, this); } },
   random: { morning(s) { for (let k = 0; k < 3; k++) if (s.offer[k]) { const o = spots(s, s.offer[k]); if (o.length) S.buy(s, k, o[Math.floor(rnd() * o.length)]); } if (s.gold > 30) S.sledge(s); lighten(s); }, during() {} },
+  packer: { morning(s) { const b = S.bandstand(s).i; for (let k = 0; k < 3; k++) if (s.offer[k]) { const o = spots(s, s.offer[k]).filter(i => !s.water[i]).sort((x, y) => Math.hypot(S.X(x) - S.X(b), S.Y(x) - S.Y(b)) - Math.hypot(S.X(y) - S.X(b), S.Y(y) - S.Y(b))); if (o.length) S.buy(s, k, o[0]); } if (s.gold > 30) S.sledge(s); }, during() {} }, // a beginner: everything it can afford, as near the bandstand as it will go
   idle: { morning(s) { lighten(s); }, during() {} },
 };
 export function play(seed, river, plan, winter = 0, log) {
