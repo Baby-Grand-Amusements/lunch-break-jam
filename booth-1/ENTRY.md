@@ -50,7 +50,7 @@ At the hardest winter the Fortune bot won 11 of 28 on two rivers, and the Winter
 ## Tested
 
 - Clean `npm ci` and `npm run build`, with the build served from a nested subfolder: no outside requests, and a run survives a reload.
-- All five endings, restart, the menu's way back to the title, favours, and the auto-pause the first time ice groans, in headless Chromium.
+- All five endings, the pause menu and its restart, mute, favours, and the auto-pause the first time ice groans, in headless Chromium.
 - The first four days of a fresh game by hand, with real clicks.
 
 ## Rough edges
