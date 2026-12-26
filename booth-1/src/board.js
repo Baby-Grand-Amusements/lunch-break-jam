@@ -8,8 +8,9 @@ export const BX = 18, BY = 126, TW = 76, TH = 56, BW = W * TW, BH = H * TH;
 export const cx = i => BX + (S.X(i) + 0.5) * TW, cy = i => BY + (S.Y(i) + 0.5) * TH;
 const wx = x => BX + (x + 0.5) * TW, wy = y => BY + (y + 0.5) * TH;
 export const tileAt = (px, py) => { const x = Math.floor((px - BX) / TW), y = Math.floor((py - BY) / TH); return x < 0 || y < 0 || x >= W || y >= H ? -1 : S.idx(x, y); };
-const RAMP = [[0, 22, 58, 82], [2, 38, 86, 112], [4, 78, 140, 164], [6, 134, 190, 207], [8, 188, 222, 232], [10, 228, 243, 247], [12, 255, 255, 255]];
+const RAMP = [[0, 18, 50, 74], [2, 30, 78, 106], [3.5, 52, 114, 142], [5, 92, 156, 180], [6.5, 142, 194, 211], [8, 190, 223, 233], [10, 236, 246, 249], [12, 255, 255, 255]];
 export function iceRGB(v) { let k = 0; while (k < RAMP.length - 2 && v > RAMP[k + 1][0]) k++; const a = RAMP[k], b = RAMP[k + 1], t = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * t); }
+export const SC = 0.345;
 const M = 4; // sub-cells per tile: inner ones show the tile, outer ones blend
 
 export class Board {
@@ -105,9 +106,10 @@ export class Board {
     const s = this.s, seen = new Set();
     for (const q of Object.values(s.stalls)) {
       seen.add(q.id); let v = this.sprites.get(q.id); const [x, y] = this.spot(q.i, q.type);
-      if (!v) { v = this.sc.add.image(x, y, this.key(q)).setOrigin(0.5, BASE / SH).setScale(0.38); this.sprites.set(q.id, v); v.q = q; }
+      if (!v) { v = this.sc.add.image(x, y, this.key(q)).setOrigin(0.5, BASE / SH).setScale(SC); this.sprites.set(q.id, v); v.q = q; }
       if (v.texture.key !== this.key(q)) v.setTexture(this.key(q));
       v.setAlpha(S.shut(s, q) ? 0.55 : 1);
+      if (q.type === 'tower') { const k = Math.min(1, (q.rime || 0) / 2.5), c = Math.round(255 - k * 70); v.setTint((c << 16) | (Math.round(255 - k * 22) << 8) | 255); }
       if (v.tile !== q.i) { v.tile = q.i; v.setPosition(x, y); } v.setDepth(['bridge', 'rink'].includes(q.type) ? 8 : 100 + y); v.type_ = q.type;
       const fire = STALLS[q.type].fire || q.type === 'tower'; let gl = this.glows.get(q.id);
       if (fire && !gl) { gl = this.sc.add.image(x, y - 14, q.type === 'tower' ? 'coldglow' : 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(950).setScale(1.5, 1.1); this.glows.set(q.id, gl); }
@@ -115,7 +117,7 @@ export class Board {
     }
     for (const [id, v] of this.sprites) if (!seen.has(id)) { v.destroy(); this.sprites.delete(id); this.glows.get(id)?.destroy(); this.glows.delete(id); }
   }
-  pop(id) { const v = this.sprites.get(id); if (v) { v.setScale(0.44, 0.3); this.sc.tweens.add({ targets: v, scaleX: 0.38, scaleY: 0.38, duration: 420, ease: 'Back.out' }); } }
+  pop(id) { const v = this.sprites.get(id); if (v) { v.setScale(SC * 1.15, SC * 0.8); this.sc.tweens.add({ targets: v, scaleX: SC, scaleY: SC, duration: 420, ease: 'Back.out' }); } }
   // people
   clearGuests() { for (const v of this.guests.values()) { v.setVisible(false); this.free.push(v); } this.guests.clear(); }
   syncGuests(run, dt) {
@@ -137,7 +139,7 @@ export class Board {
   // a tile gives way
   sink(e) {
     const x = cx(e.i), y = cy(e.i); this.shards.explode(22, x, y); this.drops.explode(18, x, y);
-    if (e.stall && e.stall !== 'rink') { const v = this.sc.add.image(...this.spot(e.i, e.stall), e.stall === 'tower' ? 's_tower' + e.level : 's_' + e.stall).setOrigin(0.5, BASE / SH).setScale(0.38).setDepth(100 + y); this.sc.tweens.add({ targets: v, y: v.y + 22, scaleY: 0.05, angle: 14, alpha: 0.2, duration: 850, ease: 'Quad.in', onComplete: () => v.destroy() }); }
+    if (e.stall && e.stall !== 'rink') { const v = this.sc.add.image(...this.spot(e.i, e.stall), e.stall === 'tower' ? 's_tower' + e.level : 's_' + e.stall).setOrigin(0.5, BASE / SH).setScale(SC).setDepth(100 + y); this.sc.tweens.add({ targets: v, y: v.y + 22, scaleY: 0.05, angle: 14, alpha: 0.2, duration: 850, ease: 'Quad.in', onComplete: () => v.destroy() }); }
     if (e.path.length || e.swallowed >= 0) this.lightning([e.i, ...e.path, ...(e.swallowed >= 0 ? [e.swallowed] : [])]);
   }
   lightning(p) { const g = this.sc.add.graphics().setDepth(7); g.lineStyle(5, 0xffffff, 0.95); this.route(g, p); g.lineStyle(2.4, 0x10243a); this.route(g, p); this.sc.tweens.add({ targets: g, alpha: 0, delay: 500, duration: 700, onComplete: () => g.destroy() }); }
