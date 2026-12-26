@@ -10,5 +10,8 @@
   },
   "devDependencies": {
     "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "littlejsengine": "^1.31.5"
   }
 }
