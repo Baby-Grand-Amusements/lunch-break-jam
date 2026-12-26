@@ -52,10 +52,10 @@ export function step(s, plan, eps = 0) {
   }
   return acts_
 }
-export function play(o, plan, eps) { const s = S.newRun(o); s.log = []; while (!s.over) { step(s, plan, eps); S.endTurn(s) } return s }
+export function play(o, plan, eps) { const s = S.newRun(o); s.log = []; while (!s.over) { step(s, plan, eps); S.endTurn(s); const n = S.count(s); if (s.met === undefined && (n.town >= s.goal.town || n.sea >= s.goal.sea)) s.met = s.t } return s }
 if (!isMainThread) {
   const out = []
-  for (const j of workerData.jobs) { const s = play(j.o, j.plan, j.eps); out.push({ ...j, ...S.count(s), end: S.ending(s), log: s.log, stats: s.stats, wood: s.wood }) }
+  for (const j of workerData.jobs) { const s = play(j.o, j.plan, j.eps); out.push({ ...j, ...S.count(s), end: S.ending(s), log: s.log, stats: s.stats, wood: s.wood, met: s.met ?? 99 }) }
   parentPort.postMessage(out)
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const n = +process.argv[2] || 24, runs = process.argv[3] === undefined ? 2 : +process.argv[3], eps = +process.argv[4] || 0, jobs = []
@@ -67,7 +67,7 @@ if (!isMainThread) {
   for (const plan of ['shore', 'sea', 'both']) {
     const r = res.filter(x => x.plan === plan), ends = {}, picks = {}
     for (const x of r) { ends[x.end] = (ends[x.end] || 0) + 1; for (const l of x.log) picks[l] = (picks[l] || 0) + 1 }
-    console.log(`\n${plan}: median town ${med(r.map(x => x.town))} sea ${med(r.map(x => x.sea))}  endings ${JSON.stringify(ends)}`)
+    console.log(`\n${plan}: median town ${med(r.map(x => x.town))} sea ${med(r.map(x => x.sea))}  endings ${JSON.stringify(ends)}  wood left ${med(r.map(x => x.wood))}  goal first met on tide ${med(r.map(x => x.met))}`)
     const key = plan === 'sea' ? 'sea' : 'town'; console.log(' ', key, r.map(x => plan === 'both' ? `${x.town}/${x.sea}` : x[key]).sort((a, b) => a - b).join(' '))
     console.log('  per run:', Object.entries(picks).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / r.length).toFixed(1)}`).join(', '))
     for (const [by, keys] of [['shore', sh], ['omen', om]]) console.log('  ', keys.map(k => { const q = r.filter(x => x.o[by] === k); return `${k} ${(q.reduce((a, x) => a + (plan === 'both' ? Math.min(x.town, x.sea) : x[key]), 0) / q.length).toFixed(1)}` }).join('  '))

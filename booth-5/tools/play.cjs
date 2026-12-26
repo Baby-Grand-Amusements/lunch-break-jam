@@ -12,7 +12,7 @@ module.exports = async ({ p, sleep, shot, scene }) => {
     const s = await scene('g => g.s'), sim = S.clone(s), acts = bot.step(sim, plan)
     for (const [kind, slot, i] of acts) {
       await p.mouse.click(kind === 'card' ? 1000 : kind === 'wall' ? 930 : 1070, kind === 'card' ? 130 + slot * 136 : 557)
-      const [x, y] = await tileAt(i); await p.mouse.move(x, y); if (at.includes(t)) await shot(`${out}-t${t}-aim.png`); await p.mouse.click(x, y)
+      const [x, y] = await tileAt(i); await p.mouse.move(x, y); if (at.includes(t)) await shot(`${out}-t${t}-aim.png`); await p.mouse.click(x, y); const nb = await scene('g => [g.sel, g.tile, g.note, g.mode]'); if (process.env.DBG) console.log(t, kind, slot, i, JSON.stringify(nb))
       if (kind !== 'card') await p.keyboard.press(kind === 'wall' ? 'w' : 'd')
     }
     await p.mouse.move(700, 712); await sleep(60)
