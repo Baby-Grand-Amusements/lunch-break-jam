@@ -108,7 +108,6 @@ export function createScene(canvas) {
     // Rows being inspected this year, and rows with a garrison.
     for (const l of view.looks) band(g, l.row, l.drunk ? 'rgba(110,90,70,.5)' : l.side === 'W' ? 'rgba(160,20,20,.95)' : 'rgba(20,60,150,.95)', l.side === 'W' ? 5 : -5, [26, 12])
     for (const side of S.SIDES) if (s.intent[side].kind === 'garrison') band(g, s.intent[side].row, side === 'W' ? 'rgba(160,20,20,.8)' : 'rgba(20,60,150,.8)', 0, [4, 9])
-    if (view.hover >= 0) { hexPath(g, view.hover, .95); g.strokeStyle = 'rgba(40,20,5,.8)'; g.lineWidth = 5; g.stroke() }
     mapTex.update()
   }
   function band(g, r, c, off, dash) {
@@ -183,6 +182,8 @@ export function createScene(canvas) {
     }
   }
   const ring = CreateTorus('ring', { diameter: .66, thickness: .06, tessellation: 24 }, scene); ring.material = flat('ring', '#fff3c4', 0); ring.material.emissiveColor = new Color3(.9, .75, .3); ring.isVisible = false
+
+  const halo = CreateTorus('halo', { diameter: 1.84, thickness: .07, tessellation: 6 }, scene); halo.rotation.y = Math.PI / 6; halo.scaling.y = .3; halo.material = flat('halo', '#3a2008', 0); halo.isVisible = false
 
   // ---- icons ----
   const iconMat = {}
@@ -281,7 +282,17 @@ export function createScene(canvas) {
   })
   function fit() { engine.resize(); const a = engine.getRenderWidth() / engine.getRenderHeight(); const w = window.innerWidth; cam.radius = Math.max(29.5, 22.6 / (.565 * a * Math.max(.45, (w - 470) / w))) }
   window.addEventListener('resize', fit); fit()
+  // Slow machine? Give up shadow softness first, then a little sharpness.
+  let frames = 0, slow = 0, since = performance.now()
+  scene.onAfterRenderObservable.add(() => {
+    if (++frames < 40) return
+    const ms = (performance.now() - since) / frames; frames = 0; since = performance.now()
+    if (ms < 32 || ms > 400 || slow > 3) return
+    if (slow++ === 0) shadows.filteringQuality = ShadowGenerator.QUALITY_LOW
+    else engine.setHardwareScalingLevel(Math.min(1.5, engine.getHardwareScalingLevel() * 1.3))
+  })
+  if (location.hash === '#test-fast') { engine.setHardwareScalingLevel(3); scene.shadowsEnabled = false; slow = 9 }
   engine.runRenderLoop(() => scene.render())
   return { engine, scene, setLand, sync, syncMargin, setIcons, paintMap, burst, burstAt, pinAt, hexAt, lineAt, project, markX,
-    setLines: s => { goal = s }, setActive: a => { active = a }, look: (x, y) => { mx = x; my = y }, shake: n => { shake = n }, still: v => { still = v } }
+    setLines: s => { goal = s }, setActive: a => { active = a }, setHover: i => { halo.isVisible = i >= 0; if (i >= 0) { const [r, c] = S.rc(i); halo.position.set(hexX(r, c), .03, hexZ(r)) } }, look: (x, y) => { mx = x; my = y }, shake: n => { shake = n }, still: v => { still = v } }
 }

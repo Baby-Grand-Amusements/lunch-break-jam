@@ -46,6 +46,7 @@ test('villages raised in the Crease mend a quarrel straight away', () => {
 })
 test('people settle at landmarks, then beside each other', () => {
   const s = blank(); s.e[3] = 7; s.hex[S.id(3, 5)].land = 'inn'
+  assert.ok(at(S.resolve(s), S.id(3, 5), 'soon')); s.e0[3] = 7
   let o = S.resolve(s); assert.ok(at(o, S.id(3, 5), 'grow')); assert.ok(!at(o, S.id(3, 6), 'grow'))
   o = S.resolve({ ...o.next, year: 2 }); assert.ok(at(o, S.id(3, 6), 'grow'))
 })
