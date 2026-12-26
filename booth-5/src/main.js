@@ -19,6 +19,6 @@ class Boot extends Phaser.Scene {
 const game = new Phaser.Game({
   type: Phaser.AUTO, width: W * R, height: H * R, backgroundColor: '#10282e', parent: 'game',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, render: { antialias: true, roundPixels: false },
-  scene: [Boot, Title, Shore, Game],
+  fps: { min: 5 }, scene: [Boot, Title, Shore, Game],
 })
 if (import.meta.env.DEV || location.hash === '#test') window.SW = game

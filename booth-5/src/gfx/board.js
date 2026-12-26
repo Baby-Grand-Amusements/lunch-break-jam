@@ -20,6 +20,8 @@ export class Board {
       }
     })
     this.sea = scene.add.tileSprite(0, OY + ROWS * TH, OX + COLS * TW + 24, 260, 'water').setOrigin(0).setTileScale(.5).setDepth(70).setTint(0x7fb8bb)
+    // The tide's front edge, so a forecast flood reads as reaching all the way to the sea.
+    this.front = scene.add.tileSprite(OX, OY + ROWS * TH, COLS * TW, 4, 'water').setOrigin(0).setTileScale(.5).setDepth(69).setAlpha(.6).setVisible(false)
     this.foam = scene.add.graphics().setDepth(71)
     this.g = scene.add.graphics().setDepth(80)
   }
@@ -40,7 +42,8 @@ export class Board {
     this.s = s
     s.tiles.forEach((t, i) => {
       const v = this.tiles[i], y = OY + v.r * TH
-      v.ground.setTexture(`g${t.h}${(i * 7) % 3}`).setY(y - t.h * HP)
+      const ahead = s.tiles[i + COLS], drop = t.h - (ahead ? ahead.h : 0)   // only draw as much cliff as shows
+      v.ground.setTexture(`g${t.h}${(i * 7) % 3}`).setY(y - t.h * HP).setCrop(0, 0, TW * S, (TH + Math.max(1, drop * HP + 1)) * S)
       v.wall.setVisible(t.wall).setY(y - (t.h + 2) * HP)
       v.b.setVisible(!!t.b); if (t.b) v.b.setTexture('b_' + t.b.type).setY(y - t.h * HP + TH - 3)
       v.folk.setY(y - t.h * HP + TH - 8)
@@ -54,11 +57,14 @@ export class Board {
     const n = town + sea, gap = Math.min(13, 78 / Math.max(1, n))
     for (let k = 0; k < n; k++) v.folk.add(this.scene.add.image((k - (n - 1) / 2) * gap, 0, k < town ? 'i_town' : 'i_sea').setScale(.42))
   }
+  // Folk stand on the ground, or bob at the surface where the row in front can't hide them.
+  folkY(i, w) { const v = this.tiles[i]; return w?.wet[i] ? this.waterY(v, w.level) + TH - 10 : OY + v.r * TH - this.s.tiles[i].h * HP + TH - 8 }
   waterY(v, level) { return OY + v.r * TH - (level - .35) * HP }
   // Shows where a tide would reach, without wetting anything.
   forecast(w) {
     this.streams = w
-    this.tiles.forEach((v, i) => { this.scene.tweens.killTweensOf(v.water); const on = w?.wet[i]; v.water.setAlpha(on ? Math.min(.72, .36 + (w.level - this.s.tiles[i].h) * .07) : 0); if (on) v.water.setY(this.waterY(v, w.level)) })
+    this.front.setVisible(!!w); if (w) { const h = (w.level - .35) * HP; this.front.setY(OY + ROWS * TH - h).setSize(COLS * TW, h) }
+    this.tiles.forEach((v, i) => { v.folk.setY(this.folkY(i, w)); this.scene.tweens.killTweensOf(v.water); const on = w?.wet[i]; v.water.setAlpha(on ? Math.min(.72, .36 + (w.level - this.s.tiles[i].h) * .07) : 0); if (on) v.water.setY(this.waterY(v, w.level)) })
   }
   flood(w, speed) {
     this.streams = w
@@ -66,6 +72,7 @@ export class Board {
     this.scene.tweens.add({ targets: this.sea, y: OY + ROWS * TH - (w.level - .35) * HP, duration: 1100 / speed, ease: 'Sine.Out' })
     this.tiles.forEach((v, i) => {
       v.water.setAlpha(0); if (!w.wet[i]) return
+      this.scene.tweens.add({ targets: v.folk, y: this.folkY(i, w), delay: w.cost[i] / last * 950 / speed, duration: 380 / speed })
       const y = this.waterY(v, w.level), deep = w.level - this.s.tiles[i].h
       v.water.setY(y + 12)
       this.scene.tweens.add({ targets: v.water, alpha: Math.min(.8, .52 + deep * .06), y, delay: w.cost[i] / last * 950 / speed, duration: 380 / speed, ease: 'Sine.Out' })
@@ -75,14 +82,14 @@ export class Board {
   ebb(w, speed) {
     this.scene.tweens.add({ targets: this.sea, y: OY + ROWS * TH, duration: 900 / speed, ease: 'Sine.InOut' })
     const last = Math.max(1, ...w.order.map(i => w.cost[i]))
-    for (const i of w.order) this.scene.tweens.add({ targets: this.tiles[i].water, alpha: 0, delay: (1 - w.cost[i] / last) * 500 / speed, duration: 420 / speed })
+    for (const i of w.order) this.scene.tweens.add({ targets: this.tiles[i].folk, y: this.folkY(i, null), duration: 420 / speed }), this.scene.tweens.add({ targets: this.tiles[i].water, alpha: 0, delay: (1 - w.cost[i] / last) * 500 / speed, duration: 420 / speed })
     return 950 / speed
   }
   update(dt, planning) {
     this.t += dt
     const T = this.t / 1000, g = this.g
     for (const v of this.tiles) if (v.water.alpha > 0) { v.water.tilePositionX = v.x * 1 + T * 7; v.water.tilePositionY = v.r * TH + Math.sin(T * .8) * 4 }
-    this.sea.tilePositionX = T * 9; this.sea.tilePositionY = Math.sin(T * .7) * 6
+    this.sea.tilePositionX = this.front.tilePositionX = T * 9; this.sea.tilePositionY = Math.sin(T * .7) * 6
     this.foam.clear().lineStyle(3, C.foam, .75).beginPath()
     for (let x = 0; x <= OX + COLS * TW + 24; x += 12) { const y = this.sea.y + Math.sin(x * .045 + T * 1.7) * 2.6 + 1; x ? this.foam.lineTo(x, y) : this.foam.moveTo(x, y) }
     this.foam.strokePath()
