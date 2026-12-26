@@ -1,6 +1,7 @@
 // Every building works twice: `dry` when the tide leaves it alone, `wet` when the water covers it.
 export const COLS = 9, ROWS = 6
 export const RIP = 8          // a stream this strong sweeps seafolk away
+export const SPRING_RIP = 5   // the last tide runs harder, and its rips empty a home
 export const BELL_AT = 5      // current needed to ring a drowned bell
 export const WALL_H = 2
 export const HOME_CAP = 4
@@ -26,7 +27,7 @@ export const B = {
 export const STARTERS = ['cottage', 'oyster', 'net', 'smoke', 'kelp', 'bell', 'mill', 'boatyard']
 export const UNLOCKS = [['lighthouse', 'chapel'], ['pump', 'moon']]
 export const poolFor = runs => STARTERS.concat(...UNLOCKS.slice(0, runs))
-export const GOAL = { town: 12, sea: 15, both: 8 }
+export const GOAL = { town: 12, sea: 16, both: 8 }
 
 export const OMENS = {
   calm:    { name: 'Fair weather',    text: 'Nothing unusual.' },

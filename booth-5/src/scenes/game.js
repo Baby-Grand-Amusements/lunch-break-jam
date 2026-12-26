@@ -1,9 +1,9 @@
 import * as Phaser from 'phaser'
-import { W, H, zoom, text, button, panel, icon } from '../ui.js'
+import { W, H, R, zoom, text, button, panel, icon } from '../ui.js'
 import { C, TW, TH, S as TS } from '../gfx/textures.js'
 import { Board, OX, OY, colX } from '../gfx/board.js'
 import * as S from '../sim/sim.js'
-import { B, COLS, ROWS, TIDES, COST, UNLOCKS, OMENS } from '../sim/data.js'
+import { B, COLS, ROWS, TIDES, COST, SPRING_RIP, UNLOCKS, OMENS } from '../sim/data.js'
 import { SHORES } from '../sim/map.js'
 import { save, store } from '../save.js'
 import { initAudio, sfx, toggleMute } from '../audio.js'
@@ -14,12 +14,19 @@ const plural = (n, w) => `${n} ${w}`
 // One building card, both jobs always on show. Used in the hand and as the pop-up on the board.
 class Card {
   constructor(scene, x, y) {
-    this.scene = scene; this.c = scene.add.container(x, y); this.bg = scene.add.graphics(); this.c.add(this.bg)
-    this.parts = scene.add.container(0, 0); this.c.add(this.parts)
+    this.scene = scene; this.c = scene.add.container(x, y)
+    // Drawn piece by piece once, then baked, so a card costs one quad per frame.
+    this.rt = scene.add.renderTexture(-4, -4, (PW + 8) * R, (CH + 12) * R).setOrigin(0).setScale(1 / R); this.c.add(this.rt)
+    this.bg = scene.make.graphics({}, false); this.parts = scene.make.container({}, false).add(this.bg)
+    scene.events.once('shutdown', () => this.parts.destroy(true))
   }
-  show(type, { active = null, picked = false, key = '' } = {}) {
-    const id = [type, active, picked, key].join(); if (id === this.id) return; this.id = id
-    const s = this.scene, g = this.bg; g.clear(); this.parts.removeAll(true)
+  show(type, o = {}) {
+    const id = [type, o.active, o.picked, o.key].join(); if (id === this.id) return; this.id = id
+    this.paint(type, o)
+    this.parts.setScale(R); this.rt.clear().draw(this.parts, 4 * R, 4 * R).render()
+  }
+  paint(type, { active = null, picked = false, key = '' }) {
+    const s = this.scene, g = this.bg; g.clear(); this.parts.removeBetween(1, undefined, true)
     if (!type) { g.fillStyle(C.deep, .6).fillRoundedRect(0, 0, PW, CH, 12); this.parts.add(text(s, PW / 2, CH / 2, 'Built', 18, 0x5d8288, { ox: .5, oy: .5 })); return }
     const d = B[type]
     g.fillStyle(0x000000, .3).fillRoundedRect(0, 4, PW, CH, 12).fillStyle(C.cream).fillRoundedRect(0, 0, PW, CH, 12)
@@ -167,7 +174,7 @@ export class Game extends Phaser.Scene {
       if (!t.b) return
       const a = after.tiles[i].b, p = this.board.at(i, w); let k = 0
       for (const [who, d] of [['town', a.town - t.b.town], ['sea', a.sea - t.b.sea]]) if (d) {
-        const x = p.x + 24, y = p.y - 26 - 24 * k++, g = panel(this, x - 25, y - 11, 50, 22, d < 0 ? C.red : C.ink, 11).setDepth(95)
+        const x = p.x + 24, y = p.y - 26 + (p.y < 200 ? 24 : -24) * k++, g = panel(this, x - 25, y - 11, 50, 22, d < 0 ? C.red : C.ink, 11).setDepth(95)
         this.chips.push(g, text(this, x - 6, y, (d > 0 ? '+' : '\u2212') + Math.abs(d), 17, C.cream, { ox: .5, oy: .5, weight: '700' }).setDepth(96), icon(this, x + 12, y, who, 18).setDepth(96))
       }
     })
@@ -192,12 +199,13 @@ export class Game extends Phaser.Scene {
     this.unB.set({ enabled: this.undoStack.length > 0 }); this.rrB.set({ enabled: s.wood >= COST.reroll && s.offer.some(Boolean) }); this.goB.set({ enabled: true })
     const an = S.count(after), last = s.t === TIDES - 1
     this.meters(now, an)
-    if (last) { const e = S.ending(after); this.fore.setText(e === 'lost' ? 'The great spring tide. As things stand,\nthe town won\u2019t last.' : 'The great spring tide.\nAs things stand, you\u2019ll make it.').setColor(e === 'lost' ? '#ff9a80' : '#f0a93b') }
+    if (last) { const e = S.ending(after); this.fore.setText(e === 'lost' ? 'The great spring tide. As things stand,\nit won\u2019t be enough.' : 'The great spring tide.\nAs things stand, you\u2019ll make it.').setColor(e === 'lost' ? '#ff9a80' : '#f0a93b') }
     else {
       const lost = after.stats.lost - s.stats.lost, swept = after.stats.swept - s.stats.swept, bits = []
       if (lost) bits.push(`${lost} will have nowhere to live`); if (swept) bits.push(`${swept} swept off by a rip`)
       this.fore.setText(bits.join('\n') || `Tide ${s.t + 1} of 12 rises to ${w.level}`).setColor(bits.length ? '#ff9a80' : '#9fd0cf')
     }
+    if (peekW) this.fore.setText(`That tide would leave you with\n${plural(look.town, 'townsfolk')} and ${plural(look.sea, 'seafolk')}`).setColor('#9fd0cf')
     this.almanac()
     this.say(this.note || this.hint(peekW, view), !!this.note)
   }
@@ -226,6 +234,7 @@ export class Game extends Phaser.Scene {
   }
   hint(peekW, view) {
     const s = this.s, t = s.t
+    if (peekW && this.peek === TIDES - 1) return `The spring tide rises to ${peekW.level} and runs hard: streams of ${SPRING_RIP} rip, and empty a home.`
     if (peekW) return `Tide ${this.peek + 1} will rise to ${peekW.level}. This is where it would go if it came in now.`
     if (this.sel?.kind === 'wall') return 'A wall stands 2 higher than the ground. Watch the stream change before you click.'
     if (this.sel?.kind === 'dig') return 'Dig ground 1 lower, or knock down a wall. Water prefers the low way.'
@@ -238,8 +247,9 @@ export class Game extends Phaser.Scene {
       if (t === 4) return 'A red stream is a rip. Seafolk can\u2019t live in one: split it, block it or calm it.'
       if (t === 5) return `After the last tide you need ${s.goal.town} townsfolk, or ${s.goal.sea} seafolk. Which will it be?`
       if (t === 7) return 'Folk whose home floods or dries move to the nearest that suits them. Leave them room.'
-      if (t === 9) return 'Point at the red bar. That\u2019s the spring tide, and it\u2019s coming in two turns.'
+      if (t === 9) return 'Point at the red bar, top left. The spring tide runs hard, and it\u2019s three tides away.'
     }
+    if (t === TIDES - 1 && this.tile < 0) return 'The spring tide. Red streams will empty any drowned home they touch.'
     if (t === 0) return `${SHORES[s.shore]}. ${OMENS[s.omen].text}`
     if (this.tile >= 0 && !this.sel && !view.tiles[this.tile].b) { const f = this.w.flow[this.tile]; return `Height ${view.tiles[this.tile].h}${view.tiles[this.tile].wall ? ' with a wall, so ' + this.w.eh[this.tile] : ''}. ${this.w.wet[this.tile] ? `Drowned this tide, with a current of ${f}${this.w.rip[this.tile] ? ': a rip' : this.w.calm[this.tile] ? ', calmed' : ''}.` : 'Dry this tide.'}` }
     return s.returning.length ? `${plural(s.returning.length, s.returning.length > 1 ? 'pearls' : 'pearl')} will come back in on this tide.` : ''
@@ -253,11 +263,12 @@ export class Game extends Phaser.Scene {
   wait(ms) { return new Promise(ok => this.time.delayedCall(Math.max(1, ms / this.speed), ok)) }
   async go() {
     if (this.mode !== 'plan') return
-    this.mode = 'play'; this.speed = 1; this.sel = null; this.peek = -1; this.undoStack = []
+    this.mode = 'play'; this.speed = 1; this.sel = null; this.peek = -1; this.undoStack = []; this.almanac()
     const before = this.s, s = S.clone(before), r = S.endTurn(s), w = r.w
     this.s = s; this.keep()
     this.board.setState(before); this.board.forecast(null); this.board.routes = []; this.outline.clear(); this.chips.forEach(c => c.destroy()); this.chips = []; this.pop.c.setVisible(false)
-    this.say('Click, or press Space, to hurry the tide along'); this.goB.set({ enabled: false })
+    this.say('Click, or press Space, to hurry the tide along'); this.goB.set({ enabled: false }); this.unB.set({ enabled: false }); this.rrB.set({ enabled: false }); this.wallB.set({ enabled: false, active: false }); this.digB.set({ enabled: false, active: false })
+    this.cards.forEach(c => { c.c.alpha = .45 }); this.meters(S.count(before))
     this.fore.setText('')
     const folk = this.folk = before.tiles.map(t => ({ town: t.b?.town || 0, sea: t.b?.sea || 0 })), tot = S.count(before)
     const add = (i, who, n) => { folk[i][who] += n; tot[who] += n; this.board.folk(i, folk[i].town, folk[i].sea); this.meters(tot) }
@@ -287,7 +298,7 @@ export class Game extends Phaser.Scene {
     if (r.drift) gain(r.drift)
     this.board.setState(s)
     if (s.over) return this.finish()
-    this.mode = 'plan'; this.note = null; this.refresh(); this.dealIn()
+    this.mode = 'plan'; this.note = null; this.cards.forEach(c => { c.c.alpha = 1 }); this.refresh(); this.dealIn()
   }
   async rides(ev, at, add, gain) {
     const splitAt = {}, rides = ev.filter(e => e.kind === 'ride'); let end = 0, n = 0, t0 = this.time.now
