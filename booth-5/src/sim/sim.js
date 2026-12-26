@@ -68,7 +68,7 @@ export function reroll(s) {
 }
 
 // Where the water goes. The sea reaches every tile lower than the tide that it can flow to,
-// each by its cheapest (lowest, shortest) route. Those routes form streams, and a stream's
+// each by its lowest, shortest route. Those routes form streams, and a stream's
 // strength is how many tiles it feeds. Goods always follow the strongest branch.
 export function water(s, level) {
   const T = s.tiles, bonus = new Array(N).fill(0)
@@ -94,7 +94,7 @@ export function water(s, level) {
 function flood(T, level, bonus) {
   const eh = T.map((t, i) => t.h + (t.wall ? WALL_H : 0) + (bonus[i] & 1) + (bonus[i] & 2 ? 1 : 0))
   const cost = new Array(N).fill(Infinity), parent = new Array(N).fill(-2), wet = new Array(N).fill(false), order = []
-  const enter = i => 1 + eh[i] * 0.6
+  const enter = i => 0.6 + Math.max(0, eh[i]) ** 2 * 0.45
   for (let c = 0; c < COLS; c++) { const i = (ROWS - 1) * COLS + c; if (eh[i] < level) { cost[i] = enter(i); parent[i] = -1 } }
   for (;;) {
     let k = -1

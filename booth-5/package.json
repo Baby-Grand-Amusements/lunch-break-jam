@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.0",
-    "@fontsource/alegreya-sans": "^6.0.0",
+    "@fontsource/cabin": "^6.0.0",
     "phaser": "^4.3.0"
   }
 }
