@@ -40,15 +40,17 @@ export function value(s, plan) {
   return v + 3 * n[plan === 'shore' ? 'town' : 'sea']
 }
 export function step(s, plan, eps = 0) {
+  const acts_ = []
   for (let acts = 0; acts < 8; acts++) {
     let base = value(s, plan), best = null, bv = base + 0.15
     const tryIt = (fn, cost, note) => { const c = S.clone(s); if (fn(c)) return; const v = value(c, plan) - cost + Math.random() * eps; if (v > bv) { bv = v; best = [fn, note] } }
-    for (let k = 0; k < 3; k++) if (s.offer[k] && (s.free || s.wood >= 3)) for (let i = 0; i < S.N; i++) if (!s.tiles[i].b && !s.tiles[i].wall) tryIt(c => S.place(c, k, i), s.free ? -0.5 : 0.8, s.offer[k])
-    if (s.wood >= 2) for (let i = 0; i < S.N; i++) { tryIt(c => S.wall(c, i), plan === 'shore' ? 0 : 0.6, 'wall') }
-    if (s.wood >= 1) for (let i = 0; i < S.N; i++) { tryIt(c => S.dig(c, i), 0.4, 'dig') }
+    for (let k = 0; k < 3; k++) if (s.offer[k] && (s.free || s.wood >= 3)) for (let i = 0; i < S.N; i++) if (!s.tiles[i].b && !s.tiles[i].wall) tryIt(c => S.place(c, k, i), s.free ? -0.5 : 0.8, ['card', k, i, s.offer[k]])
+    if (s.wood >= 2) for (let i = 0; i < S.N; i++) { tryIt(c => S.wall(c, i), plan === 'shore' ? 0 : 0.6, ['wall', 0, i, 'wall']) }
+    if (s.wood >= 1) for (let i = 0; i < S.N; i++) { tryIt(c => S.dig(c, i), 0.4, ['dig', 0, i, 'dig']) }
     if (!best) break
-    best[0](s); s.log?.push(best[1])
+    best[0](s); s.log?.push(best[1][3]); acts_.push(best[1])
   }
+  return acts_
 }
 export function play(o, plan, eps) { const s = S.newRun(o); s.log = []; while (!s.over) { step(s, plan, eps); S.endTurn(s) } return s }
 if (!isMainThread) {

@@ -6,7 +6,7 @@ export const SHORES = {
   creeks: 'Two Creeks', bowl: 'The Basin', spit: 'Long Spit', knoll: 'Seal Knoll', stair: 'The Steps',
 }
 export function makeHeights(s, kind) {
-  const base = [5.1, 4.1, 3, 2.3, 1.5, 0.8]
+  const base = [5.1, 4.1, 3, 2.3, 1.7, 1.9]
   const h = []
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) h.push(base[r] + (rnd(s) - 0.5) * 1.5)
   const at = (r, c, v) => { if (r >= 0 && r < ROWS && c >= 0 && c < COLS) h[r * COLS + c] = v(h[r * COLS + c]) }
