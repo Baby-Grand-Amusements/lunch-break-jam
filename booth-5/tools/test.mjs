@@ -51,7 +51,7 @@ test('bell: wood from lived-in homes, seafolk from a strong current', () => {
 test('mill: higher walls, and wood from the current', () => {
   const s = lane({ 41: 'mill' }, { level: 3 }); s.tiles[40].wall = true
   assert.equal(S.water(s, 3).wet[40], false); assert.equal(S.water(s, 4).wet[40], false); s.tiles[41].b = null; assert.equal(S.water(s, 4).wet[40], true)
-  assert.equal(run(lane({ 49: 'mill' })).gained, 2)
+  assert.equal(run(lane({ 49: 'mill' })).gained, 1)
 })
 test('boatyard: homes float, and a stray fish finds a home', () => {
   assert.equal(run(lane({ 40: ['cottage', { town: 3 }], 41: 'boatyard' })).town, 3); assert.equal(run(lane({ 40: ['cottage', { town: 3 }] })).town, 0)
@@ -79,16 +79,26 @@ test('moonstone: pulls the next tide down or up', () => {
 test('folk move to the nearest home with room, and leave only if there is none', () => {
   const r = run(lane({ 40: ['cottage', { town: 3 }], 39: ['cottage', { town: 3 }], 0: 'cottage' })); assert.equal(r.town, 6); assert.equal(r.at(39).town, 4)
 })
+test('moving: everyone comes along, and the next move costs more', () => {
+  const s = lane({ 40: ['cottage', { sea: 3 }] }, { state: { wood: 7 } })
+  assert.equal(S.move(s, 40, 31), null); assert.equal(s.tiles[31].b.sea, 3); assert.equal(s.tiles[40].b, null); assert.equal(s.wood, 4)
+  assert.equal(S.move(s, 31, 22), null); assert.equal(s.wood, 0); assert.match(S.move(s, 22, 13), /5 wood/); assert.match(S.move(s, 0, 1), /no building/)
+})
+test('the first open shore is gentler, and later marks ask for more', () => {
+  const at = mark => S.newRun({ seed: 3, shore: 'bowl', pool: poolFor(1), mark })
+  assert.deepEqual([0, 1, 2].map(m => at(m).levels[11]), [5, 6, 6]); assert.ok(Math.max(...at(0).levels.slice(0, 11)) <= 4)
+  assert.deepEqual([0, 1, 2].map(m => at(m).goal.town), [16, 16, 18])
+})
 test('3 endings', () => {
   const e = (town, sea) => S.ending(lane({ 0: ['cottage', { town }], 40: ['cottage', { sea }] }))
-  assert.deepEqual([e(12, 0), e(0, 16), e(8, 8), e(11, 7), e(12, 7)], ['shore', 'sea', 'slack', 'lost', 'shore']); assert.equal(GOAL.both, 8)
+  assert.deepEqual([e(16, 0), e(0, 16), e(8, 8), e(15, 7), e(16, 7)], ['shore', 'sea', 'slack', 'lost', 'shore']); assert.equal(GOAL.both, 8)
 })
 test('random play never breaks the rules, and the forecast always matches the tide', () => {
   const rnd = n => Math.floor(Math.random() * n)
   for (let k = 0; k < 400; k++) {
     let s = S.newRun({ seed: k, shore: Object.keys(SHORES)[k % 5], omen: Object.keys(OMENS)[k % 6], pool: poolFor(k % 3), mark: k % 6 })
     while (!s.over) {
-      for (let a = 0; a < 6; a++) [() => S.place(s, rnd(3), rnd(54)), () => S.wall(s, rnd(54)), () => S.dig(s, rnd(54)), () => S.reroll(s)][rnd(4)]()
+      for (let a = 0; a < 6; a++) [() => S.move(s, rnd(54), rnd(54)), () => S.place(s, rnd(3), rnd(54)), () => S.wall(s, rnd(54)), () => S.dig(s, rnd(54)), () => S.reroll(s)][rnd(5)]()
       const forecast = S.tide(S.clone(s)); s = JSON.parse(JSON.stringify(s)); const real = S.endTurn(s)
       assert.deepEqual([real.town, real.sea, real.ev.length], [forecast.town, forecast.sea, forecast.ev.length]); assert.ok(s.wood >= 0)
       for (const t of s.tiles) if (t.b) { assert.ok(t.b.town >= 0 && t.b.town <= 6 && t.b.sea >= 0 && t.b.sea <= 4); assert.ok(t.h >= 0) }
