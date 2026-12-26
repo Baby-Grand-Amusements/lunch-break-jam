@@ -12,7 +12,7 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
-    "@fontsource/alegreya-sans": "^6.0.0",
+    "@fontsource/cabin": "^6.0.0",
     "@fontsource/im-fell-english": "^6.0.0",
     "@fontsource/im-fell-english-sc": "^6.0.0",
     "phaser": "^4.3.0"
