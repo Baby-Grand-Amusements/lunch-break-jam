@@ -1,5 +1,5 @@
 // The house as you see it: sprites, light, sound moving through walls. All drawn by LittleJS in WebGL.
-import { vec2, Color, drawTile, drawRect, drawLine, drawLineList, drawCircle, drawPoly, TileInfo, TextureInfo, textureInfos, ParticleEmitter, setAdditiveBlendMode, cameraShake, PI } from 'littlejsengine'
+import { vec2, Color, drawTile, drawRect, drawRectGradient, drawLine, drawLineList, drawCircle, drawPoly, TileInfo, TextureInfo, textureInfos, ParticleEmitter, setAdditiveBlendMode, cameraShake, PI } from 'littlejsengine'
 import { TYPES, TYPE, LODGERS, COLS, ROWS, ROOMS, HOUR } from './data.js'
 import * as S from './sim.js'
 import * as A from './art.js'
@@ -9,7 +9,7 @@ const { HX, HY, RW, RH, SHAFT, LOBBY, PX, CELL, roomX, roomY } = A
 const V = (x, y) => vec2(x, -y)
 const colors = new Map
 export const C = (hex, a = 1) => { const k = hex + '|' + (a * 50 | 0); let c = colors.get(k); if (!c) { c = new Color(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), (a * 50 | 0) / 50); colors.set(k, c) } return c }
-let sheetTex, sceneTex, roomTex, wallTex, tiles = {}, roomTiles = [], sceneTile, wallTile
+let sheetTex, sceneTex, skyTex, skyTile, roomTex, wallTex, tiles = {}, roomTiles = [], sceneTile, wallTile
 export const actors = new Map            // id -> where they are on screen
 const lit = Array(ROOMS).fill(0), beatOf = {}, shots = [], pops = []
 let car = null, emitters = {}, rainFx = null
@@ -27,12 +27,12 @@ export function initView() {
 }
 export const sheetImage = () => sheetTex.image
 export function newHouse(s) {
-  const a = A.paintScene(s), b = A.paintRooms(s), c = A.paintWalls(s)
+  const k = A.paintSky(s), a = A.paintScene(s), b = A.paintRooms(s), c = A.paintWalls(s)
   if (!sceneTex) {
-    sceneTex = tex(a); roomTex = tex(b); wallTex = tex(c)
+    skyTex = tex(k); skyTile = new TileInfo(vec2(), vec2(k.width, k.height), skyTex); sceneTex = tex(a); roomTex = tex(b); wallTex = tex(c)
     sceneTile = new TileInfo(vec2(), vec2(a.width, a.height), sceneTex); wallTile = new TileInfo(vec2(), vec2(c.width, c.height), wallTex)
     for (let i = 0; i < ROOMS * 2; i++) roomTiles.push(new TileInfo(vec2((i % 4) * RW * PX, (i / 4 | 0) * RH * PX), vec2(RW * PX, RH * PX), roomTex))
-  } else { sceneTex.updateData(a); roomTex.updateData(b); wallTex.updateData(c) }
+  } else { skyTex.updateData(k); sceneTex.updateData(a); roomTex.updateData(b); wallTex.updateData(c) }
   actors.clear(); shots.length = pops.length = 0; lit.fill(0); car = null
 }
 export const spr = (name, x, y, size = CELL, color, angle = 0, mirror = false, add) => tiles[name] && drawTile(V(x, y), vec2(size), tiles[name], color, angle, mirror, add)
@@ -138,6 +138,8 @@ function lodger(s, l, a, app) {
 }
 export function renderHouse(s, app) {
   const t = performance.now() / 1000
+  drawTile(V(640, 360), vec2(1280, 720), skyTile)
+  if (s.t > 380) { const k = (s.t - 380) / 100; drawRectGradient(V(640, 360), vec2(1280, 720), C('#5a6fb0', k * .2), C('#ffa06b', k * .5)) } // morning comes
   drawTile(V(640, 360), vec2(1280, 720), sceneTile)
   for (let r = 0; r < ROOMS; r++) {
     const x = roomX(r) + RW / 2, y = roomY(r) + RH / 2, sz = vec2(RW, RH)

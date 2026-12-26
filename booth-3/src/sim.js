@@ -8,7 +8,7 @@ export const TUNE = {
   bangAt: 50, bangTime: 4, slamTime: 4,
   arrivals: [0, 42, 86, 132, 180, 230, 284, 338], patience: 34,
   napMin: 110, napMore: 60, beds: 9, strikes: 3, cupMax: 3, coffeeTime: 70,
-  songNeed: 100, songRate: .65, songPer: .15, songDecay: .5, bangKnock: 9, songLodgers: 4, verses: [4, 6, 8],
+  songNeed: 100, songRate: .42, songPer: .08, songDecay: .35, bangKnock: 9, songLodgers: 4, verses: [4, 6, 8],
 }
 const TICK = .1
 
@@ -458,7 +458,7 @@ function tick(s, dt) {
     s.stalled = n < partsNeeded(s)
     if (!s.stalled) {
       const v = verse(s)
-      s.song += (TUNE.songRate + TUNE.songPer * (n - partsNeeded(s))) * (s.groove.includes('corvina') ? 2 : 1) * dt
+      s.song += (TUNE.songRate + TUNE.songPer * (n - partsNeeded(s))) * (s.groove.includes('corvina') ? 1.5 : 1) * dt
       if (verse(s) > v) log(s, 'verse', null, { n: verse(s) + 1, need: partsNeeded(s) })
     }
     if (s.song >= TUNE.songNeed) return end(s, 'chorus')
