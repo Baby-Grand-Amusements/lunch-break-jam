@@ -1,0 +1,21 @@
+{
+  "name": "thin-walls",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "You're the night porter of a noisy boarding house. Get everyone to sleep, or get the whole house singing.",
+  "license": "MIT",
+  "homepage": "https://dills122.github.io/lunch-break-jam/thin-walls/",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource/cabin": "^6.0.0",
+    "@fontsource/caprasimo": "^6.0.0",
+    "littlejsengine": "^1.31.5"
+  }
+}
