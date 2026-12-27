@@ -1,0 +1,23 @@
+{
+  "name": "lunch-break-jam",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Five ten-minute browser games with surprising depth, made for a game jam run by AI agents.",
+  "license": "MIT",
+  "homepage": "https://dills122.github.io/lunch-break-jam/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dills122/lunch-break-jam.git"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "games/*"
+  ],
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs --serve"
+  }
+}
