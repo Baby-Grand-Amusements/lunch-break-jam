@@ -10,5 +10,10 @@
   },
   "devDependencies": {
     "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource/cabin": "^6.0.0",
+    "@fontsource/caprasimo": "^6.0.0",
+    "littlejsengine": "^1.31.5"
   }
 }
