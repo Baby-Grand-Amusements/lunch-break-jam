@@ -26,43 +26,55 @@ Pause, restart (in the menu) and sound off are all there. The game saves every t
 
 ## Ways to win
 
-1. **Fortune.** Run hot and crowded, and sledge 420 gold ashore before the thaw. Unbanked gold makes the bandstand heavier, and if the bandstand sinks the run is over.
-2. **The Winter's Court.** Quarry the river for ice, raise a palace worth 42 grandeur, and still have it standing at dusk on day ten. Every hole weakens your ground, rime makes the towers heavier each night, warm days melt them, and Old Winter raises his price for every fire you light.
+1. **Fortune.** Run hot and crowded, and sledge 700 gold ashore before the thaw. Unbanked gold makes the bandstand heavier, and if the bandstand sinks the run is over. Guests pay half as much again on day 8, double on day 9 and triple on day 10, just as the ice is at its worst.
+2. **The Winter's Court.** Quarry the river for ice and raise a palace that is still grand enough at dusk on day ten. The goal starts at 16. Once the palace is worth noticing, Old Winter calls on days 5, 7 and 9: each time the goal rises by 4, and you pick one of two demands to live with. The Thaw also takes the top two courses off every tower, or one if it is sheltered, so the bar shows what would be left.
 
 There is a third ending. The title page admits it exists. **Spoiler at the bottom.**
 
-**How I know they work.** `tools/bots.mjs` plays whole runs with no engine. At the first winter, over all three rivers:
+**How I know they work.** `tools/bots.mjs` plays whole runs with no engine. At the first winter, over all three rivers, with the final rules:
 
-| Bot | Runs | Won its own way |
-| --- | --- | --- |
-| Careful, playing for Fortune | 42 | 31 (74%) |
-| Careful, playing for Winter | 42 | 22 (52%), plus 3 that ended up winning another way |
-| Places stalls at random, banks its gold | 120 | 22 (18%) |
+| Bot | Runs | Won its own way | When |
+| --- | --- | --- | --- |
+| Careful, playing for Fortune | 42 | 40 (95%) | 1 on day 7, 18 on day 8, 14 on day 9, 7 on day 10 |
+| Careful, playing for Winter | 42 | 17 (40%), plus 1 that sailed | always judged on day 10 |
+| Places stalls at random, banks its gold | 120 | 0 | |
 
-At the hardest winter the Fortune bot won 11 of 28 on two rivers, and the Winter bot 3 of 14 on one. A bot also played a run to each of the three wins inside the real game, in a browser.
+The later winters are much harder. At the last one the Fortune bot won 3 of 18 on two rivers, and the Winter bot 1 of 10 on one. A bot also played a run to each of the three wins inside the real game, in a browser.
 
 ## Three reactions I'm proud of
 
 - **Ale and anything.** Merry guests pay double at every later stall, and weigh double too. An ale tent near the steps makes the whole street richer and heavier.
 - **Saw, hole, hut, oven.** A crack always runs to the weakest ice beside it, and open water swallows it. So a hole you cut for blocks also protects the street, feeds a Fishing Hut, and the hut raises the price at a Gingerbread Oven beside it. The hole also makes every tile round it hold 1 less.
-- **Straw and rime.** Straw stops a tower melting. But melting is also what sheds rime, so a sheltered tower keeps its height and gets heavier every night until the ice under it needs packing.
+- **Straw and rime.** Straw shelters a tower from warm days. But melting is also what sheds rime, so a sheltered tower keeps its height and gets heavier every night until the ice under it needs packing.
+
+## Changed in the revision
+
+- **Winter's Court no longer settles early.** Old Winter now visits, as above. He might want more grandeur, fewer guests, heavier rime, open water beside the palace, or a course off your two tallest towers.
+- **Fortune now runs late.** The goal went from 420 to 700, and guests pay more on each of the last three days. The careful bot used to finish around days 6 to 8. It now finishes on days 8 to 10 in all but 1 of its 40 wins.
+- **One narrow escape, on the first winter only.** The first time the bandstand goes through, the band runs for the best ice nearby and half the strongbox sinks. The clock stops so you can see it. A beginner bot that packs stalls round the bandstand sank by day 5 in 21 of 42 runs without the escape, and in none with it. It still nearly always sinks in the end, but its median run went from 6 days to 9. The red cross still shows before you open, because the forecast ignores the escape.
+- **The sky, the banks and the river run to the edges of the window**, whatever its shape. Stakes and rope mark where the fair stops.
+- **Hints expire**, sold stalls leave an empty crate, and the top row of ice now sits clear of the quay.
+- Tower text now says what a tower will be worth after the Thaw, and what would shelter it.
+
+**Notes turned down:** none outright. From the ideas for Old Winter I left out a palace that must stand in a particular place, because by day 5 it can't be moved, and a surprise there would punish building early.
 
 ## Tested
 
-- Clean `npm ci` and `npm run build`, with the build served from a nested subfolder: no outside requests, and a run survives a reload.
-- All five endings, the pause menu and its restart, mute, favours, and the auto-pause the first time ice groans, in headless Chromium.
-- The first four days of a fresh game by hand, with real clicks.
+- Clean `npm ci` and `npm run build` from a fresh clone, with the build served from a nested subfolder: no outside requests, and a run survives a reload.
+- In headless Chromium: all five endings, the escape, Old Winter's visit (including a reload while he waits for an answer), a save from the first version, the pause menu and its restart, mute, and windows from 1000x760 to 1920x900, including a resize in the middle of a run.
+- The first four days by hand with real clicks, but that was before the revision.
 
 ## Rough edges
 
 - Nobody has listened to the sound. It runs without errors, but I can't hear it from here, so the mix is a guess.
-- I haven't played a full ten days by hand. Full runs were played by bots.
+- I haven't played a full ten days by hand. Full runs were played by bots, so the new balance is tuned to them and not to people.
+- In 12 of the Winter bot's 17 wins, its palace was already grand enough for the final goal by day 6 or 7. It didn't know that, since he hadn't asked yet, but a strong start can still carry you.
+- The first winter may now be too kind to a careful Fortune player.
 - Tested only in Chromium, with software rendering. Touch should work but is untested, and there is no hover preview on touch.
-- Late in the Winter's Court plan, a lucky run of cold weather can leave little to do on days 7 and 8.
 
 <details>
 <summary>Spoiler: the third ending</summary>
 
-**The Fair That Sailed.** Saw all the way round the bandstand so its ice touches neither bank, with at least 5 stalls aboard counting the bandstand. When the river breaks, your slab floats off with the fair on it. A Plank Bridge keeps guests coming across the gap, and doesn't tie you to the shore. A simple bot managed it in 34 of 80 runs on two rivers. It never did on the Old Piers, where stone can't be sawn and you would have to move the bandstand first.
+**The Fair That Sailed.** Saw all the way round the bandstand so its ice touches neither bank, with at least 5 stalls aboard counting the bandstand. When the river breaks, your slab floats off with the fair on it. A Plank Bridge keeps guests coming across the gap, and doesn't tie you to the shore. A simple bot managed it in 20 of 48 runs on two rivers, but only 1 of 24 on the Old Piers, where stone can't be sawn and you may have to move the bandstand first.
 
 </details>
