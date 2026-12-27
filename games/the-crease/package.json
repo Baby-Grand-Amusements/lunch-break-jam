@@ -1,0 +1,24 @@
+{
+  "name": "the-crease",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Draw the border between two rival crowns, once for each of them. The maps don't have to agree.",
+  "license": "MIT",
+  "homepage": "https://dills122.github.io/lunch-break-jam/the-crease/",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "bots": "node tools/bots.mjs"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@fontsource/alegreya-sans": "^6.0.0",
+    "@fontsource/im-fell-english": "^6.0.0"
+  }
+}

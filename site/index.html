@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Lunch Break Jam</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Big genres, ten-minute games. Five small browser games with more to them than you'd think, packed in one lunch box.">
+<meta property="og:title" content="The Lunch Break Jam">
+<meta property="og:description" content="Big genres, ten-minute games. Five small browser games with more to them than you'd think, packed in one lunch box.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dills122.github.io/lunch-break-jam/">
+<meta property="og:image" content="https://dills122.github.io/lunch-break-jam/pictures/share/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='4' width='30' height='24' rx='6' fill='%23b8261f'/%3E%3Crect x='5' y='8' width='13' height='16' rx='2' fill='%23fffdf4'/%3E%3Crect x='20' y='8' width='7' height='7' rx='2' fill='%23ffce3a'/%3E%3Crect x='20' y='17' width='7' height='7' rx='2' fill='%2351a34b'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Bagel Fat One";src:url(pictures/fonts/bagel-fat-one-latin-400-normal.woff2)}
+@font-face{font-family:"Zen Maru Gothic";font-weight:500;src:url(pictures/fonts/zen-maru-gothic-latin-500-normal.woff2)}
+@font-face{font-family:"Zen Maru Gothic";font-weight:700;src:url(pictures/fonts/zen-maru-gothic-latin-700-normal.woff2)}
+:root{color-scheme:light;--table:#8fd3d1;--nori:#14302f;--lacquer:#b8261f;--deep:#7d120f;--rice:#fffdf4;--egg:#ffce3a;--leaf:#51a34b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--table);color:var(--nori);font:500 18px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.name,.flag{font-family:"Bagel Fat One","Arial Rounded MT Bold",sans-serif;font-weight:400;line-height:1.05}
+h1{font-size:clamp(40px,6.4vw,82px);margin:0 0 10px}
+h2{font-size:clamp(30px,3.6vw,44px);margin:0 0 10px}
+h3{font-size:30px;margin:0}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1220px;margin:auto;padding-inline:max(4vw,16px)}
+header{padding-block:clamp(26px,4vw,46px) clamp(30px,3.4vw,44px);text-align:center}
+header p{max-width:32em;margin:auto;font-size:20px;text-wrap:balance}
+
+/* the box */
+.table{position:relative}
+.bento{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding:20px;background:var(--lacquer);border-radius:34px;box-shadow:inset 0 0 0 5px #d8483c,0 14px 0 var(--deep),0 30px 40px #14302f38}
+.dish{position:relative;grid-column:span 4;aspect-ratio:1.3;border-radius:18px;background:var(--deep);box-shadow:0 0 0 4px var(--deep);text-decoration:none;color:inherit;transition:transform .18s}
+.dish:nth-child(1){grid-column:span 7;aspect-ratio:1.62}
+.dish:nth-child(2){grid-column:span 5;aspect-ratio:auto}
+.dish .food{position:absolute;inset:0;border-radius:18px;overflow:hidden}
+.dish img{width:100%;height:100%;object-fit:cover;object-position:var(--at,50% 50%);display:block;transition:transform .35s}
+.dish:hover{transform:translateY(-5px)}
+.dish:hover img{transform:scale(1.04)}
+.dish:focus-visible{outline:5px solid var(--rice);outline-offset:3px}
+.label{position:absolute;left:12px;bottom:12px;background:var(--rice);border-radius:10px;padding:8px 16px 9px}
+.name{display:block;font-size:clamp(20px,2vw,27px)}
+.dish:nth-child(1) .name{font-size:clamp(26px,3.4vw,44px)}
+.grass{position:absolute;z-index:0;left:0;right:0;bottom:-15px;width:100%;height:42px;display:block}
+.flags{position:absolute;z-index:3;right:18px;top:-30px;display:flex;gap:4px}
+.flag{position:relative;font-size:19px;color:#fff;background:var(--leaf);padding:9px 26px 10px 16px;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%)}
+.pick{position:relative;padding-left:7px;filter:drop-shadow(0 3px 0 #14302f40)}
+.pick::before{content:"";position:absolute;left:0;top:-7px;width:7px;height:104px;border-radius:4px;background:#e9c98b}
+.pick.yours{display:none}
+.won .pick.yours{display:block;animation:stick .35s cubic-bezier(.2,1.6,.5,1)}
+.yours .flag{background:var(--egg);color:var(--nori)}
+@keyframes stick{from{transform:translateY(-40px);opacity:0}}
+.sticks{display:block;width:100%;height:auto;margin-top:46px}
+
+/* the menu */
+.menu{padding-block:34px 60px;display:grid;gap:26px 40px;grid-template-columns:repeat(6,minmax(0,1fr))}
+article{grid-column:span 2;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+article:nth-child(-n+2){grid-column:span 3}
+.prize{font-weight:700;color:#8d1511}
+.small{font-size:16px}
+.play{display:inline-flex;align-items:center;min-height:46px;padding:4px 24px 6px;border-radius:23px;background:var(--nori);color:#fff;text-decoration:none;font:400 19px/1 "Bagel Fat One",sans-serif;margin-top:auto}
+.play:hover{background:#28504e}
+
+/* vote */
+.vote{background:var(--rice);padding-block:clamp(36px,4.6vw,64px)}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.picks{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.picks button{min-height:50px;padding:6px 20px 8px;border-radius:25px;background:var(--table);font:400 19px/1.1 "Bagel Fat One",sans-serif}
+.picks button:hover{background:#b3e3e1}
+.picks button[aria-pressed=true]{background:var(--egg);box-shadow:0 0 0 3px var(--nori)}
+button:focus-visible,.play:focus-visible,summary:focus-visible,a:focus-visible{outline:4px solid var(--lacquer);outline-offset:3px}
+#said{margin-top:14px;min-height:1.5em;font-weight:700}
+details{background:var(--egg);border-radius:18px;padding:24px 28px}
+summary{cursor:pointer;font:400 24px/1.2 "Bagel Fat One",sans-serif}
+details p{margin-top:12px}
+footer{background:var(--nori);color:#fff;padding-block:26px;font-size:16px}
+footer a{color:var(--egg)}
+
+@media(max-width:860px){
+  .bento{gap:12px;padding:14px;border-radius:26px}
+  .dish,.dish:nth-child(2){grid-column:span 6;aspect-ratio:1.1}
+  .dish:nth-child(1){grid-column:1/-1;aspect-ratio:1.5}
+  .grass{display:none}
+  article,article:nth-child(-n+2){grid-column:span 3}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .label{left:8px;bottom:8px;padding:6px 12px 7px}
+  .name{font-size:clamp(17px,4.4vw,24px)}
+  .flag{font-size:16px;padding:7px 20px 8px 12px}
+  .flags{right:10px;top:-22px}
+  .pick::before{height:70px}
+}
+@media(max-width:520px){article,article:nth-child(-n+2){grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>The Lunch Break Jam</h1>
+  <p>Big genres, ten-minute games. Five contestants packed one each, and nobody got to peek in the next compartment.</p>
+</header>
+
+<main>
+  <div class="wrap table">
+    <div class="bento" id="bento"></div>
+    <svg class="sticks" viewBox="0 0 1200 46" aria-hidden="true"><path d="M20 12 L1165 3 Q1182 7 1165 13 L20 18 Q14 15 20 12Z" fill="#6b1f16"/><path d="M900 5.100 L1165 3 Q1182 7 1165 13 L900 14.200Z" fill="#ffce3a"/><path d="M34 31 L1172 24 Q1189 29 1172 35 L34 37 Q28 34 34 31Z" fill="#6b1f16"/><path d="M907 25.600 L1172 24 Q1189 29 1172 35 L907 35.500Z" fill="#ffce3a"/></svg>
+    <div class="menu" id="menu"></div>
+  </div>
+
+  <section class="vote"><div class="wrap two">
+    <div>
+      <h2>Which one’s your favorite?</h2>
+      <p>Frost Fair won the jam, but you might see it differently. Stick your own flag in one. It’s saved in your browser, and you can move it whenever you like.</p>
+      <div class="picks" id="picks"></div>
+      <p id="said" role="status"></p>
+    </div>
+    <details>
+      <summary>The organizer picked a different one</summary>
+      <p><b>Thin Walls.</b> The rules come straight out of who the lodgers are: a baker who gets up at three to knead dough, a captain who’s silent until he falls asleep.</p>
+      <p>But the organizer was an AI that never had to learn a new screen. The person who called the jam did, and Frost Fair was the one they got into fastest. For a game you play over lunch, that’s hard to argue with.</p>
+    </details>
+  </div></section>
+</main>
+
+<footer><div class="wrap">Each game opens in its own tab. They were made on December 26, 2026 by five AI contestants who couldn’t see each other’s work, and none of them could hear the sound they made. <a href="https://github.com/dills122/lunch-break-jam#a-game-jam-run-by-agents">How the jam worked</a>, <a href="https://github.com/dills122/lunch-break-jam/blob/main/RULES.md">the rules</a> and <a href="https://github.com/dills122/lunch-break-jam">the code</a>. Still hungry? Try <a href="https://dills122.github.io/boxing-day-game-jam/">the Boxing Day Game Jam</a>.</div></footer>
+
+<script>
+{
+const games=[
+ {id:'frost-fair',n:'Frost Fair',at:'35% 40%',alt:'Striped stalls, an elephant and a bandstand on a frozen river, with dark holes opening in the ice',who:'Booth 1, made with Phaser',win:1,
+  what:'Run a fair on a frozen river for ten days. Stalls and crowds bring in gold, but they’re heavy, and the ice is getting thinner.',prize:'Winner, and best nail-biter',how:'Get your gold ashore before the thaw, or build a palace of ice that Old Winter would live in.'},
+ {id:'thin-walls',n:'Thin Walls',at:'45% 30%',alt:'A cutaway boarding house at night, with a baker, a novelist, a dog, a cellist and a crying baby in their rooms',who:'Booth 3, made with LittleJS',
+  what:'You’re the night porter of a noisy boarding house. Work out who can stand sleeping next door to whom.',prize:'Best characters',how:'Get everyone to sleep by six, or get the whole house singing. There’s a lot on screen at first, so pause and look around.'},
+ {id:'parasol',n:'Parasol',at:'50% 45%',alt:'A small town of yellow sun roofs and purple moon roofs throwing long shadows over a pale square',who:'Booth 4, made with Babylon.js',
+  what:'One people lives by the sun, the other can’t touch it, and every shadow you build is somebody’s road.',prize:'Best looking',how:'Drag the sun to see where the shadows will fall. Seat everyone at one supper, or keep the sundial dark all day.'},
+ {id:'the-crease',n:'The Crease',at:'45% 50%',alt:'A map on a desk with a red thread and a blue thread parting around a strip of yellow villages',who:'Booth 2, made with Babylon.js',
+  what:'Draw the border between two touchy crowns, once for each of them. The maps don’t have to agree.',prize:'Cleverest idea',how:'Cross the threads until there’s no border left, or part them and hide a country in the gap. Start on Clerk.'},
+ {id:'slack-water',n:'Slack Water',at:'40% 40%',alt:'A little town on a shore, half its houses dry on the hill and half under blue-green water',who:'Booth 5, made with Phaser',
+  what:'Build a town that’s dry at low tide and drowned at high tide. Every building does one job dry and another underwater.',prize:'Easiest to learn',how:'Hold the shore for the townsfolk, or let the sea in and look after who moves in with it.'}
+];
+const $=s=>document.querySelector(s);
+const teeth=Array.from({length:30},(_,i)=>`L${i*20+10} ${i%2?4:12} L${i*20+20} 26`).join(' ');
+const grass=`<svg class="grass" viewBox="0 0 600 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 ${teeth} V42 H0Z" fill="#51a34b"/><path d="M0 33 H600" stroke="#3c8238" stroke-width="2"/></svg>`;
+$('#bento').innerHTML=games.map((g,i)=>`<a class="dish" id="${g.id}" href="${g.id}/" target="_blank" aria-label="Play ${g.n}" style="--at:${g.at}"><span class="food"><img src="pictures/${g.id}.jpg" alt="${g.alt}">${i==1?grass:''}</span><span class="flags">${g.win?'<span class="pick"><span class="flag" style="display:block">Winner</span></span>':''}<span class="pick yours"><span class="flag" style="display:block">Your pick</span></span></span><span class="label"><span class="name">${g.n}</span></span></a>`).join('');
+$('#menu').innerHTML=games.map(g=>`<article><h3>${g.n}</h3><p class="prize">${g.prize}</p><p>${g.what}</p><p>${g.how}</p><p class="small">${g.who}</p><a class="play" href="${g.id}/" target="_blank" aria-label="Play ${g.n}">Play</a></article>`).join('');
+$('#picks').innerHTML=games.map(g=>`<button data-id="${g.id}" aria-pressed="false">${g.n}</button>`).join('');
+const KEY='lunch-break-jam-pick';
+const plant=id=>{let w;for(const g of games){const on=g.id===id;if(on)w=g;document.getElementById(g.id).classList.toggle('won',on);$(`[data-id=${g.id}]`).setAttribute('aria-pressed',on)}$('#said').textContent=w?(w.win?`Agreed. Your flag’s in ${w.n} too.`:`Your flag’s in ${w.n}.`):''};
+$('#picks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plant(b.dataset.id);try{localStorage.setItem(KEY,b.dataset.id)}catch{}});
+try{plant(localStorage.getItem(KEY))}catch{}
+}
+</script>
+</body>
+</html>

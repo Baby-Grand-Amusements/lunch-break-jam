@@ -1,0 +1,23 @@
+{
+  "name": "parasol",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One people lives by the sun, the other can't touch it, and every shadow you build is somebody's road.",
+  "license": "MIT",
+  "homepage": "https://dills122.github.io/lunch-break-jam/parasol/",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "node tools/walks.mjs && node tools/roads.mjs && node tools/bot.mjs table 1 30 noonstead && node tools/bot.mjs night 1 30 noonstead"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@fontsource/alegreya-sans": "^6.0.0",
+    "@fontsource/young-serif": "^6.0.0"
+  }
+}
