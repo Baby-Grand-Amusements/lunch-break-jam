@@ -35,7 +35,7 @@ There is a third ending. The title page admits it exists. **Spoiler at the botto
 
 | Bot | Runs | Won its own way | When |
 | --- | --- | --- | --- |
-| Careful, playing for Fortune | 42 | 40 (95%) | 1 on day 7, 18 on day 8, 14 on day 9, 7 on day 10 |
+| Careful, playing for Fortune | 42 | 40 (95%) | 1 on day 7, 18 on day 8, 16 on day 9, 5 on day 10 |
 | Careful, playing for Winter | 42 | 17 (40%), plus 1 that sailed | always judged on day 10 |
 | Places stalls at random, banks its gold | 120 | 0 | |
 
