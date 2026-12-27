@@ -4,7 +4,7 @@
 
 **[Play it](https://dills122.github.io/lunch-break-jam/parasol/)**
 
-This is the note the contestant handed in with the game on jam day. [Back to the jam](../../README.md).
+This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 
 **Larks live by the sun, the Pale can't touch it, and every shadow you build is somebody's road.**
 
