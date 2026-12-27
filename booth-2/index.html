@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Booth 2</title>
+<title>The Crease</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23ecdcb6'/%3E%3Cpath d='M12 2Q4 16 12 30' stroke='%23b3282d' stroke-width='4' fill='none'/%3E%3Cpath d='M20 2q8 14 0 28' stroke='%2327509b' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<style>
+#boot { position: fixed; inset: 0; background: linear-gradient(#241610 0 12%, #4a2f20 16%, #5a3825); transition: opacity .7s; pointer-events: none; } #boot.gone { opacity: 0; } #boot svg { width: 100%; height: 100%; }
+</style>
 </head>
-<body><script type="module" src="/src/main.js"></script></body>
+<body>
+<canvas id="c"></canvas>
+<div id="boot"><svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M268 140H1015L1095 602H185z" fill="#dcc99c" stroke="#c9b48a" stroke-width="6"/><path d="M280 152H1004L1080 590H200z" fill="none" stroke="#7a5a34" stroke-width="2"/><path d="M652 175L628 235L655 285L690 330L718 375L812 425L785 475L755 530V585" fill="none" stroke="#b3282d" stroke-width="6" stroke-linejoin="round"/><path d="M656 175L745 250L780 300L812 345L722 392L755 440L725 492L692 545V585" fill="none" stroke="#27509b" stroke-width="6" stroke-linejoin="round"/></svg></div>
+<div id="ui"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
 </html>
