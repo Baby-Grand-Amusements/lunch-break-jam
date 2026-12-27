@@ -29,7 +29,7 @@ uniform vec4 sun;      // to-sun x, to-sun y, tan, day strength
 uniform vec4 sunCol; uniform vec4 skyCol;
 uniform vec4 mode;     // x: 0 ground 1 building 2 person, y: ghost, z: glow, w: debug
 uniform vec4 hover;    // tile x, y, kind, time
-uniform float samples; uniform vec4 cnt;
+uniform float samples; uniform vec4 cnt; uniform vec4 lamps[6];
 
 float hAt(vec2 c){
   if(c.x<0.||c.y<0.||c.x>8.||c.y>8.) return 0.;
@@ -110,6 +110,7 @@ void main(){
   vec3 amb = skyCol.rgb*(.66+.34*n.y + .10*n.x - .06*n.z)*ao;
   vec3 col = alb*(amb + sunCol.rgb*lit*ndl*mix(1.,ao,.3));
   if(beam>0.) col += alb*vec3(.20,.15,.03)*lit;
+  for(int i=0;i<6;i++) if(lamps[i].w>0.){ vec3 q=vP-lamps[i].xyz; col += alb*vec3(1.,.60,.26)*lamps[i].w*exp(-dot(q,q)*1.15); }
   // windows
   col = mix(col, vC.rgb*1.15, vC.a*mode.z);
   if(mode.y>.5){ float s = step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/14.)); col = mix(col, vec3(1.,.86,.45), .16+.14*s); }
@@ -123,7 +124,7 @@ export class TownMaterial {
     this.mats = ['ground', 'building', 'person', 'ghost'].map((n, i) => {
       const m = new ShaderMaterial('town-' + n, scene, 'town', {
         attributes: ['position', 'normal', 'color'],
-        uniforms: ['world', 'viewProjection', 'H', 'beams', 'sheets', 'smokes', 'sun', 'sunCol', 'skyCol', 'mode', 'hover', 'samples', 'cnt'],
+        uniforms: ['world', 'viewProjection', 'H', 'beams', 'sheets', 'smokes', 'sun', 'sunCol', 'skyCol', 'mode', 'hover', 'samples', 'cnt', 'lamps'],
       })
       m.backFaceCulling = true
       m._kind = Math.min(i, i === 3 ? 1 : i); m._ghost = i === 3 ? 1 : 0
@@ -132,8 +133,9 @@ export class TownMaterial {
     [this.ground, this.building, this.person, this.ghost] = this.mats
     this.v = { sun: new Vector4(), sunCol: new Vector4(1, 1, 1, 1), skyCol: new Vector4(.5, .5, .7, 1), hover: new Vector4(-1, -1, 0, 0) }
     this.glow = .35; this.debug = 0; this.samples = 4
-    this.setRects([], [], [])
+    this.setRects([], [], []); this.setLamps([])
   }
+  setLamps(l) { this.lamps = []; for (let i = 0; i < 6; i++) this.lamps.push(...(l[i] || [0, 0, 0, 0])) }
   setHeights(bs) { this.H.fill(0); for (const b of bs) this.H[b.y * 9 + b.x] = b.h }
   setRects(beams, sheets, smokes) {
     const pack = l => { const a = []; for (let i = 0; i < RECTS; i++) a.push(...(l[i] || [-99, -99, -99, -99])); return a }
@@ -141,7 +143,7 @@ export class TownMaterial {
   }
   apply() {
     for (const m of this.mats) {
-      m.setArray4('H', this.H); m.setArray4('beams', this.beams); m.setArray4('sheets', this.sheets); m.setArray4('smokes', this.smokes)
+      m.setArray4('H', this.H); m.setArray4('lamps', this.lamps); m.setArray4('beams', this.beams); m.setArray4('sheets', this.sheets); m.setArray4('smokes', this.smokes)
       m.setVector4('sun', this.v.sun); m.setVector4('sunCol', this.v.sunCol); m.setVector4('skyCol', this.v.skyCol); m.setVector4('hover', this.v.hover)
       m.setVector4('mode', new Vector4(m._kind, m._ghost, this.glow, this.debug)); m.setVector4('cnt', this.cnt); m.setFloat('samples', this.samples)
     }
