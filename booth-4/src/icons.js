@@ -9,6 +9,7 @@ export const ic = {
   up: S('<path d="M12 3l7 8h-4.200v5H9.200v-5H5z" fill="currentColor"/><path d="M5 20h14" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>'),
   clear: S('<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/>'),
   cards: S('<rect x="3" y="6" width="11" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M8 3h10a3 3 0 0 1 3 3v11" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),
+  card: S('<rect x="2.5" y="5" width="19" height="14" rx="2" fill="#fff8ea" stroke="#2b2752" stroke-width="2"/><path d="M3 6.500l9 7 9-7" fill="none" stroke="#2b2752" stroke-width="2"/><circle cx="12" cy="13" r="2.600" fill="#df5a57"/>'),
   undo: S('<path d="M8 5L4 9l4 4M4.500 9H14a5.500 5.500 0 0 1 0 11H9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>'),
   snd: S('<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/><path d="M15.500 8.500a5 5 0 0 1 0 7M18 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
   mute: S('<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/><path d="M16 9.500l5 5M21 9.500l-5 5" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),

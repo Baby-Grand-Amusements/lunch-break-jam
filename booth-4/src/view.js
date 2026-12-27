@@ -7,7 +7,7 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import '@babylonjs/core/Culling/ray'
 import { TownMaterial, VS } from './shade.js'
-import { Build, buildPiece, buildGround, buildDial, buildPerson, buildSheets, buildSupper } from './models.js'
+import { Build, buildPiece, buildGround, buildDial, buildPerson, buildSheets, buildSupper, buildLanterns, buildHandLamp, seatX, TABLE } from './models.js'
 import { sunAt, T, N, G, S, CELLS, tickOf, LAST } from './sim.js'
 import { DIRS } from './pieces.js'
 
@@ -44,19 +44,26 @@ export class View {
     this.mat = new TownMaterial(s)
     this.meshes = new Map(); this.people = new Map(); this.grow = new Map()
     this.dial = buildDial().mesh('dial', s, this.mat.ground)
-    this.supper = buildSupper().mesh('supper', s, this.mat.ground); this.supper.setEnabled(false)
+    this.fin = null; this.seats = 0; this.bottom = 160
     this.k = tickOf(9); this.day = 1; this.light = null; this.town = null; this.ghost = null; this.dusk = 0
     this.puffs()
     this.slow = 0
-    this.fit(); window.addEventListener('resize', () => { this.engine.resize(); this.fit() })
+    this.fit(); window.addEventListener('resize', () => { this.engine.resize(); this.fit(this.town, this.bottom, !this.fin && !this.free) })
   }
-  fit() {
-    const a = this.engine.getRenderWidth() / this.engine.getRenderHeight()
-    const h = this.engine.getRenderHeight() * this.engine.getHardwareScalingLevel()
-    // the hand and the sun's arc take about 235px between them, whatever the window
-    this.home.radius = Math.max(9.1 / (h - 235) * h, a < 1.6 ? 13.4 * 1.6 / a : 0) / (2 * Math.tan(.23)) * .93
-    this.home.z = -(150 - 88) / 2 / h * 2 * Math.tan(.23) * this.home.radius * 1.15 - .32
-    this.want.radius = this.home.radius; this.want.z = this.home.z
+  // Pull back just far enough that the front row clears the cards and every rooftop clears the sun's arc.
+  fit(town = this.town, bottom = this.bottom, move = true) {
+    this.bottom = bottom
+    const W = window.innerWidth, H = window.innerHeight, th = Math.tan(this.cam.fov / 2), be = this.home.beta, arc = Math.min(620, W - 520) / 2, sb = Math.sin(be), cb = Math.cos(be)
+    const px = (x, y, z, rad, tz) => { const dy = y - rad * cb, dz = z - tz + rad * sb, d = -dy * cb + dz * sb; return [W / 2 + x / (d * th) * H / 2, H / 2 - (dy * sb + dz * cb) / (d * th) * H / 2] }
+    const tops = (town?.b || []).map(b => [b.x - 4, b.h * VS + .42, b.y - 4]); tops.push([-4.5, 0, 4.5], [0, .2, 4.5])
+    let R = 14, tz = 0
+    for (; R < 60; R += .25) {
+      let lo = -9, hi = 9; for (let i = 0; i < 24; i++) { tz = (lo + hi) / 2; px(0, -.25, -4.62, R, tz)[1] > H - bottom ? hi = tz : lo = tz }
+      if (px(-4.62, 0, -4.62, R, tz)[0] < (bottom > 100 ? 236 : 60)) continue
+      if (tops.every(([x, y, z]) => { const [a, b] = px(x, y, z, R, tz), o = Math.abs(a - W / 2); return b > (o > arc + 24 ? 16 : o > arc * .6 ? 98 : 78) })) break
+    }
+    this.home.radius = R; this.home.z = tz
+    if (move) { this.want.radius = R; this.want.z = tz; this.want.x = 0 }
   }
   puffs() {
     const t = new DynamicTexture('puff', 64, this.scene, false), c = t.getContext(), g = c.createRadialGradient(32, 32, 2, 32, 32, 30)
@@ -139,6 +146,42 @@ export class View {
   }
   flat() { return this.mat.building }
 
+  // ---- midsummer evening ----
+  // Guests take their chairs face to face, or the Pale walk their lanterns round the dark dial.
+  finale({ pairs, seats, ring, alone }) {
+    this.endFinale(); this.showPeople([]); const s = this.scene, n = Math.max(seats, pairs.length), F = this.fin = { t: 0, meshes: [], guests: [], ring: [], pairs, n, table: !ring || pairs.length >= seats }
+    const add = m => { F.meshes.push(m); return m }
+    add(buildLanterns().mesh('lanterns', s, this.mat.building))
+    const who = (kind, seed, x, z, face) => { const m = add(buildPerson(kind, seed).mesh('guest', s, this.mat.building)); m.position.set(x, .02, z); m.rotation.y = face; m.scaling.setAll(1.15); return m }
+    if (F.table) {
+      add(buildSupper(n).mesh('supper', s, this.mat.building))
+      pairs.forEach(([p, l], i) => { const x = seatX(i, n); F.guests.push({ i, a: who('pale', p, x, TABLE.z - .3, 0), b: who('lark', l, x, TABLE.z + .3, Math.PI), x }) })
+      if (!ring) alone.slice(0, 6).forEach((p, i) => who('pale', p, -1.1 + i * .44, .95 + (i % 2) * .2, Math.PI))
+    }
+    if (ring) { const list = ring.slice(0, 12); F.r = F.table ? .74 : 1.02; list.forEach((p, i) => { const m = who('pale', p, 0, 0, 0), l = add(buildHandLamp().mesh('lamp', s, this.mat.building)); F.ring.push({ m, l, a: i / list.length * Math.PI * 2 }) }) }
+    const p = this.flies = new ParticleSystem('flies', 60, s); p.particleTexture = this.puffTex; p.emitter = new Vector3(0, .1, 0); p.emitRate = 14; p.minLifeTime = 2; p.maxLifeTime = 4.5; p.minSize = .025; p.maxSize = .06
+    p.minEmitBox = new Vector3(-2.4, 0, -2.4); p.maxEmitBox = new Vector3(2.4, .6, 2.4); p.direction1 = new Vector3(-.15, .12, -.15); p.direction2 = new Vector3(.15, .4, .15); p.minEmitPower = .5; p.maxEmitPower = 1; p.gravity = Vector3.Zero()
+    p.color1 = new Color4(1, .86, .45, .9); p.color2 = new Color4(1, .7, .4, .8); p.colorDead = new Color4(1, .8, .4, 0); p.start()
+    // look from whichever side has no tower in the way, facing south if we can
+    const tz = F.table && !ring ? TABLE.z : F.table ? -.45 : 0, be = .98, rad = F.table && ring ? 8.6 : 7.4
+    const hs = new Map(this.town.b.map(b => [b.y * 9 + b.x, b.h * VS])), hide = al => { let c = 0; for (const o of [-1.1, 0, 1.1]) for (let t = .8; t < rad; t += .15) { const x = Math.cos(al) * Math.sin(be) * t - Math.sin(al) * o, z = tz + Math.sin(al) * Math.sin(be) * t + Math.cos(al) * o; if ((hs.get(Math.floor(z + 4.5) * 9 + Math.floor(x + 4.5)) || 0) > Math.cos(be) * t + .1 && Math.abs(x) < 4.5 && Math.abs(z) < 4.5) c++ } return c }
+    const best = [0, .3, -.3, .6, -.6, .9, -.9, 1.25, -1.25, Math.PI].map(o => [hide(-Math.PI / 2 + o) + Math.abs(o) * .8, -Math.PI / 2 + o]).sort((a, b) => a[0] - b[0])[0][1]
+    F.alpha = best; Object.assign(this.want, { alpha: best, beta: be, radius: rad, x: 0, z: tz }); F.want = { x: 0, z: tz }
+  }
+  // make room for the card on the left
+  aside() { if (!this.fin) return; const a = this.fin.alpha, o = 1.15; this.want.x = this.fin.want.x + Math.sin(a) * o; this.want.z = this.fin.want.z - Math.cos(a) * o }
+  endFinale() { if (!this.fin) return; this.fin.meshes.forEach(m => m.dispose()); this.flies.stop(); const f = this.flies; setTimeout(() => f.dispose(false), 5000); this.fin = null; this.mat.setLamps([]) }
+  playFinale(dt) {
+    const F = this.fin; if (!F) return
+    F.t += dt; const t = F.t, on = clamp((t - .6) / 1.2), fl = i => on * (1 + .09 * Math.sin(t * 7 + i * 2.1) + .05 * Math.sin(t * 13 + i))
+    const L = []
+    if (F.table) { const w = F.n * TABLE.step; for (const o of [-.38, 0, .38]) L.push([o * w, .42, TABLE.z, .95 * fl(L.length)]) }
+    if (F.ring.length) for (let i = 0; i < 3; i++) { const a = t * .22 + i * 2.094; L.push([Math.cos(a) * .8, .45, Math.sin(a) * .8, .9 * fl(i + 3)]) } else L.push([0, .8, .9, .55 * fl(4)])
+    this.mat.setLamps(L)
+    F.guests.forEach(g => { const q = clamp((t - 1.6 - g.i * .45) / .5), e = 1 - (1 - q) * (1 - q); for (const [m, s] of [[g.a, -1], [g.b, 1]]) { m.setEnabled(q > 0); m.position.z = TABLE.z + s * (.3 + (1 - e) * .5); m.position.y = .02 + Math.abs(Math.sin(q * Math.PI * 2)) * .04 + (q >= 1 ? Math.max(0, Math.sin(t * 2.2 + g.i * 1.7 + s)) * .012 : 0); m.rotation.z = q >= 1 ? Math.sin(t * 1.6 + g.i * 2 + s) * .06 : 0 } })
+    F.ring.forEach((g, i) => { const a = g.a + t * .22, x = Math.cos(a) * F.r, z = Math.sin(a) * F.r; g.m.position.set(x, Math.abs(Math.sin(t * 3 + i)) * .02, z); g.m.rotation.y = -a; g.l.position.set(x + Math.cos(a) * .12, 0, z + Math.sin(a) * .12) })
+    this.want.alpha = F.alpha + Math.sin(t * .12) * .16
+  }
   // ---- sky and frame ----
   setTime(k, day) { this.k = k; this.day = day }
   render(dt) {
@@ -164,8 +207,8 @@ export class View {
       const m = this.meshes.get(b.id)?.mesh; if (m) m.scaling.y = q >= 1 ? 1 : Math.max(.02, e)
       return { x: b.x, y: b.y, h: b.h * (q >= 1 ? 1 : Math.max(.02, e)) }
     }) : []
-    this.mat.setHeights(hs); this.mat.apply()
-    const c = this.cam, w = this.want, f = 1 - Math.exp(-dt * 5)
+    this.playFinale(dt); this.mat.setHeights(hs); this.mat.apply()
+    const c = this.cam, w = this.want, f = 1 - Math.exp(-dt * (this.fin ? 1.9 : 5))
     c.alpha = lerp(c.alpha, w.alpha, f); c.beta = lerp(c.beta, w.beta, f); c.radius = lerp(c.radius, w.radius, f)
     c.target.x = lerp(c.target.x, w.x, f); c.target.z = lerp(c.target.z, w.z, f)
     this.scene.render()
@@ -186,6 +229,7 @@ export class View {
     return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null
   }
   buildingAt(px, py) { const h = this.scene.pick(px, py, m => m.isPickable && !!m.metadata); return h?.hit ? h.pickedMesh.metadata.id : null }
+  spot(x, y, z) { return this.screen(x + 4.5, z + 4.5, y / VS) }
   screen(x, y, h) {
     const e = this.engine, l = e.getHardwareScalingLevel(), vp = this.cam.viewport.toGlobal(e.getRenderWidth(), e.getRenderHeight())
     const p = Vector3.Project(world(x, y, h), Matrix.Identity(), this.scene.getTransformMatrix(), vp)

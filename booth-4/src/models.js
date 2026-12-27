@@ -230,9 +230,26 @@ export function buildSheets(rects, town) {
   }
   return b
 }
-export function buildSupper() {
-  const b = new Build()
-  for (const z of [-.98, .98]) { b.box(0, .1, z, 2.5, .03, .3, '#fff8ea'); for (const x of [-1.1, 0, 1.1]) b.box(x, 0, z, .06, .1, .22, C.wood)
-    for (let i = 0; i < 6; i++) { b.cone(-1.05 + i * .42, .13, z, .06, .07, .015, i % 2 ? '#a9d6e0' : '#ffffff', 9); b.cone(-.84 + i * .42, .13, z, .02, .012, .07, C.gold, 6, null, 1) } }
+export const TABLE = { z: -1.02, step: .4 }
+export const seatX = (i, n) => (i - (n - 1) / 2) * TABLE.step
+export function buildSupper(n = 7) {
+  const b = new Build(), L = n * TABLE.step + .1, z = TABLE.z
+  b.box(0, .13, z, L, .025, .3, '#fff8ea'); b.box(0, .105, z, L + .02, .03, .32, '#e8d6b8')
+  for (const s of [-1, 1]) b.box(s * (L / 2 - .12), 0, z, .06, .11, .22, C.wood)
+  for (let i = 0; i < n; i++) {
+    const x = seatX(i, n)
+    for (const s of [-1, 1]) { b.cone(x, .155, z + s * .09, .055, .062, .012, s > 0 ? '#ffd27a' : '#c9cdf5', 10); b.cone(x, 0, z + s * .27, .07, .07, .07, C.wood, 8) }
+    if (i < n - 1) { b.cone(x + .2, .155, z, .016, .012, .08, '#fff8ea', 6); b.cone(x + .2, .235, z, .016, .002, .04, '#ffe08a', 6, null, 1) }
+  }
   return b
 }
+export function buildLanterns() {
+  const b = new Build(), cols = ['#ffd27a', '#ffb45e', '#ffe6a8', '#f7a6c4', '#c9cdf5']
+  for (const x of [-1.46, 1.46]) for (const z of [-1.46, 1.46]) b.box(x, 0, z, .04, .95, .04, C.wood)
+  const run = (x0, z0, x1, z1) => { const at = t => [x0 + (x1 - x0) * t, .95 - Math.sin(t * Math.PI) * .2, z0 + (z1 - z0) * t], N = 40
+    for (let i = 0; i < N; i++) { const [x, y, z] = at((i + .5) / N); b.box(x, y, z, x0 === x1 ? .01 : 2.92 / N, .014, x0 === x1 ? 2.92 / N : .01, C.dark) }
+    for (let i = 1; i < 9; i += 2) { const [x, y, z] = at(i / 9), c = cols[(i >> 1) % 5]; b.cone(x, y - .1, z, .035, .05, .05, c, 8, null, 1); b.cone(x, y - .05, z, .05, .03, .045, c, 8, null, 1) } }
+  run(-1.46, -1.46, 1.46, -1.46); run(-1.46, 1.46, 1.46, 1.46); run(-1.46, -1.46, -1.46, 1.46); run(1.46, -1.46, 1.46, 1.46)
+  return b
+}
+export function buildHandLamp() { const b = new Build(); b.box(0, .2, 0, .012, .2, .012, C.wood); b.cone(0, .33, 0, .03, .045, .04, '#ffe08a', 8, null, 1); b.cone(0, .37, 0, .045, .015, .035, '#ffb45e', 8, null, 1); return b }

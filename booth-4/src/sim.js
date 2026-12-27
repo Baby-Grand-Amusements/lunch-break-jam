@@ -171,7 +171,7 @@ function neighbours(walk) {
   }
   return nb
 }
-const INF = 99
+const INF = 99, STOP = -2 // a goal says STOP when it has seen enough and needs no route
 const usedA = new Uint8Array(F * CELLS), par = new Int16Array(F * CELLS)
 
 // Everyone knows the town's shadows by heart, so they plan the whole trip ahead:
@@ -184,6 +184,7 @@ function trip(shade, nb, from, k0, spare, bell, goal) {
   const cost = (c, k) => shade[k * CELLS + c] ? 0 : 1
   for (const c of from) { const u = cost(c, k0); if (u <= spare) { usedA[c] = u; par[c] = -1 } }
   let g = goal(0, k0, usedA)
+  if (g === STOP) return null
   if (g >= 0) return trace(steps, 0, g)
   for (let i = 1; i < steps.length; i++) {
     const k = steps[i - 1], n = steps[i], P = (i - 1) * CELLS, Q = i * CELLS, half = n - k === 2
@@ -205,6 +206,7 @@ function trip(shade, nb, from, k0, spare, bell, goal) {
     }
     for (const c of from) { const u = cost(c, n); if (u <= spare && u < usedA[Q + c]) { usedA[Q + c] = u; par[Q + c] = -1 } }
     g = goal(i, n, usedA.subarray(Q, Q + CELLS))
+    if (g === STOP) return null
     if (g >= 0) return trace(steps, i, g)
   }
   return null
@@ -342,7 +344,7 @@ export function callable(town, day, ev = 'clear') {
   const ds = town.larks.map(l => { const b = town.b.find(b => b.id === l.home); return { id: l.id, b, d: doors(b, walk) } }), out = new Map()
   for (const p of town.pale) {
     const got = new Set(ds.filter(t => t.b.id === p.home).map(t => t.id)), spare = p.parasol ? RULE.parasol : 0
-    trip(light.shade, nb, doors(town.b.find(b => b.id === p.home), walk), 0, spare, bell, (i, n, u) => { for (const t of ds) if (!got.has(t.id) && light.lit.get(t.b.id)[n]) for (const c of t.d) if (u[c] <= spare) { got.add(t.id); break } return got.size === ds.length ? 0 : -1 })
+    trip(light.shade, nb, doors(town.b.find(b => b.id === p.home), walk), 0, spare, bell, (i, n, u) => { for (const t of ds) if (!got.has(t.id) && light.lit.get(t.b.id)[n]) for (const c of t.d) if (u[c] <= spare) { got.add(t.id); break } return got.size === ds.length ? STOP : -1 })
     out.set(p.id, got)
   }
   return out
