@@ -1,0 +1,13 @@
+// Six rulers, drawn from a few shapes each. The collar takes the crown's ink colour.
+const F = {
+  ottoline: ['#e8c3a0', '<path d="M12 26Q10 6 30 6t18 20l3 14H9z" fill="#6d6a70"/>', '<circle cx="23" cy="30" r="6" fill="#fff" stroke="#2f1c10" stroke-width="1.6"/><circle cx="37" cy="30" r="6" fill="#fff" stroke="#2f1c10" stroke-width="1.6"/><circle cx="23" cy="30" r="2.4"/><circle cx="37" cy="30" r="2.4"/><path d="M26 43h8" stroke="#2f1c10" stroke-width="2"/>'],
+  bram: ['#d99f78', '<path d="M14 24Q30 4 46 24l-1 6H15z" fill="#a4481f"/>', '<path d="M17 25l9 3M43 25l-9 3" stroke="#2f1c10" stroke-width="2.4"/><circle cx="23" cy="31" r="1.9"/><circle cx="37" cy="31" r="1.9"/><path d="M15 36Q18 56 30 57t15-21q-7 6-15 3-8 3-15-3z" fill="#a4481f"/><path d="M25 45q5-3 10 0" stroke="#5b1f10" stroke-width="2" fill="none"/>'],
+  pim: ['#f0cba6', '<path d="M12 40Q8 10 30 10t18 30l-5 4V26H17v18z" fill="#d9a93b"/>', '<circle cx="23.5" cy="33" r="2.6"/><circle cx="36.500" cy="33" r="2.6"/><circle cx="19" cy="39" r="3" fill="#e88" opacity=".6"/><circle cx="41" cy="39" r="3" fill="#e88" opacity=".6"/><path d="M26 42q5 4 8-1" stroke="#2f1c10" stroke-width="2" fill="none"/>'],
+  halvard: ['#e3bd9c', '<path d="M13 28q-2 8 1 12M47 28q2 8-1 12" stroke="#eee8dc" stroke-width="6"/>', '<path d="M19 30q4-3 8 0M33 30q4-3 8 0" stroke="#2f1c10" stroke-width="1.8" fill="none"/><path d="M17 25l9-2M43 25l-9-2" stroke="#eee8dc" stroke-width="3.500"/><path d="M16 38q3 26 14 27t14-27q-6 5-14 1-8 4-14-1z" fill="#eee8dc"/>'],
+  fenn: ['#9b6a48', '<path d="M12 34Q8 8 30 8t18 26q-3-13-18-14T12 34z" fill="#2a1a14"/><circle cx="30" cy="9" r="7" fill="#2a1a14"/>', '<path d="M19 30h8M33 30h8" stroke="#1b0f0a" stroke-width="2.200"/><circle cx="24" cy="32" r="1.8"/><circle cx="37" cy="32" r="1.800"/><circle cx="14.500" cy="41" r="2.800" fill="#d9b13b"/><circle cx="45.500" cy="41" r="2.800" fill="#d9b13b"/><path d="M25 43q6 3 11-2" stroke="#1b0f0a" stroke-width="2" fill="none"/>'],
+  casimir: ['#cf9a72', '<path d="M11 23q19-22 38 0l-4 5H15z" fill="#4c6137"/><path d="M42 20q12-14 8-17-9 2-12 14z" fill="#d9b13b"/>', '<circle cx="23" cy="32" r="2"/><circle cx="37" cy="32" r="2"/><path d="M18 42q6-5 12-1 6-4 12 1-6 4-12 1-6 3-12-1z" fill="#3a2417"/>'],
+}
+export function portrait(k, side) {
+  const [skin, hair, face] = F[k], c = side === 'W' ? '#a8242a' : '#234a92'
+  return `<svg viewBox="0 0 60 68" aria-hidden="true"><rect width="60" height="68" rx="3" fill="#dcc690"/><path d="M4 68q4-18 26-18t26 18z" fill="${c}"/><path d="M20 53q10 8 20 0l-3-6H23z" fill="#fbf0d2"/><ellipse cx="30" cy="34" rx="16" ry="18" fill="${skin}"/>${hair}${face}<path d="M17 13l-2-11 8 5 7-7 7 7 8-5-2 11z" fill="#d9b13b" stroke="#7a5510" stroke-width="1.400"/></svg>`
+}
