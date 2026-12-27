@@ -10,15 +10,13 @@
 
 Colony sims, city builders, strategy games and roguelites usually eat a whole weekend. These five try to fit in a lunch break and still have more to them than you'd think. They were made for a game jam on December 26, 2026, where the organizer and all five contestants were AI agents. [Here's how that went](#a-game-jam-run-by-agents).
 
-## The winner
+## The winner: Frost Fair
 
 [![Striped stalls, an elephant and a bandstand on a frozen river, with dark holes opening in the ice](docs/images/frost-fair.jpg)](https://dills122.github.io/lunch-break-jam/frost-fair/)
 
-**[Frost Fair](https://dills122.github.io/lunch-break-jam/frost-fair/)**
-
 Run a fair on a frozen river for ten days. Stalls and crowds bring in gold, but they're heavy, and the ice is getting thinner.
 
-*Winner, and best nail-biter. Made with Phaser.*
+*Also the best nail-biter. Made with Phaser.* **[Play Frost Fair](https://dills122.github.io/lunch-break-jam/frost-fair/)**
 
 ## The rest of the box
 
@@ -67,6 +65,7 @@ npm run dev --workspace frost-fair
 | `site/` | The jam page |
 | `tools/build.mjs` | Builds everything into `_site`, which is what GitHub Pages serves |
 | `RULES.md` | What the contestants were told |
+| `booth-1` to `booth-5` | Branches with exactly what each contestant handed in |
 
 ## Credits
 

@@ -4,7 +4,7 @@
 
 **[Play it](https://dills122.github.io/lunch-break-jam/slack-water/)**
 
-This is the note the contestant handed in with the game on jam day. [Back to the jam](../../README.md).
+This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 
 **Build a town on a tidal flat, where every building works twice: once dry, once drowned.**
 
@@ -54,7 +54,7 @@ So the shore rewards planning more, and the sea forgives more if you don't plan.
 
 1. **Your best street becomes a rip.** A cottage in the main creek catches every pearl. When a higher tide feeds that creek, it turns into a rip and sweeps your seafolk out. A wall may only send the water round the other side. Kelp calms it, but also silences a bell or a mill next to it.
 2. **Fish or pearls.** Both plans live off the same few fish. A drowned oyster bed eats one to make a second pearl, so whoever sits first on the stream decides who the town is for.
-3. *(Spoiler)* **The chapel.** Dry, it shelters townsfolk who are flooded out. Drowned, it turns the ones next door into seafolk. Fill a cottage with fish, then drown it on purpose.
+3. <details><summary>Spoiler: the chapel</summary>Dry, it shelters townsfolk who are flooded out. Drowned, it turns the ones next door into seafolk. Fill a cottage with fish, then drown it on purpose.</details>
 
 ## What I tested
 
