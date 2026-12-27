@@ -1,6 +1,6 @@
 // One run: eight dawns, what's on offer, coins, who stays and who packs.
 import { PIECES, CARDS, DIRS, LARK_NAMES, PALE_NAMES } from './pieces.js'
-import { simulate, canBuild, at, N, LAST, RULE, income, inSquare, dist } from './sim.js'
+import { simulate, callable, canBuild, at, N, LAST, RULE, income, inSquare, dist } from './sim.js'
 
 export const EVENTS = {
   clear: { name: 'Clear', text: 'Nothing but sky.' },
@@ -10,10 +10,10 @@ export const EVENTS = {
   wind: { name: 'Windy', text: 'Smoke drifts twice as far. Washing stays indoors.' },
 }
 export const TOWNS = {
-  noonstead: { name: 'Noonstead', text: 'A quiet square and an old keep.', start: ['dim', 'cottage', 'cottage', 'garden', 'ruin'], ponds: 3, coins: 3 },
-  saltpan: { name: 'Saltpan', text: 'Water everywhere, two old mirrors.', start: ['dim', 'cottage', 'cottage', 'mirror', 'mirror', 'ruin'], ponds: 9, coins: 3 },
-  overgable: { name: 'Overgable', text: 'Three keeps. Shade is easy, sun is not.', start: ['dim', 'cottage', 'cottage', 'ruin', 'ruin', 'ruin'], ponds: 2, coins: 4 },
-  nettlewick: { name: 'Nettlewick', text: 'Lark country. Just one Pale, who makes parasols.', start: ['parasol', 'cottage', 'cottage', 'cottage', 'garden', 'laundry'], ponds: 3, coins: 5 },
+  noonstead: { name: 'Noonstead', text: 'A quiet square and an old keep.', start: ['dim', 'cottage', 'cottage', 'garden', 'ruin'], ponds: 3, coins: 3, pairs: 5, gentle: true },
+  saltpan: { name: 'Saltpan', text: 'Water everywhere, two old mirrors.', start: ['dim', 'cottage', 'cottage', 'mirror', 'mirror', 'ruin'], ponds: 8, coins: 7, pairs: 6 },
+  overgable: { name: 'Overgable', text: 'Three keeps. Shade is easy, sun is not.', start: ['dim', 'cottage', 'cottage', 'ruin', 'ruin', 'ruin'], ponds: 2, coins: 8, pairs: 6 },
+  nettlewick: { name: 'Nettlewick', text: 'Lark country. Just one Pale, who makes parasols.', start: ['parasol', 'cottage', 'cottage', 'cottage', 'garden', 'laundry'], ponds: 3, coins: 5, pairs: 7 },
 }
 const FIRST = ['cottage', 'dim', 'garden', 'tower', 'mirror', 'laundry', 'teahouse', 'mason']
 export const UNLOCKS = [['parasol', 'bakery'], ['theatre', 'halfway']] // after your first and second finished runs
@@ -31,13 +31,13 @@ function addBuilding(st, type, x, y, rot = 0) {
   st.town.b.push(b)
   const made = { l: null, p: [] }
   for (let i = 0; i < (p.lark || 0); i++) { const l = { id: st.nextId++, name: nameFor(st, LARK_NAMES, st.names), home: b.id, dim: 0 }; st.names.push(l.name); st.town.larks.push(l); made.l = l }
-  for (let i = 0; i < (p.pale || 0); i++) { const q = { id: st.nextId++, name: nameFor(st, PALE_NAMES, st.names), home: b.id, friends: [], lonely: 0, parasol: type === 'parasol' }; st.names.push(q.name); st.town.pale.push(q); made.p.push(q) }
-  if (type === 'halfway') made.p[0].friends.push(made.l.id)
+  for (let i = 0; i < (p.pale || 0); i++) { const q = { id: st.nextId++, name: nameFor(st, PALE_NAMES, st.names), home: b.id, friends: [], seen: {}, lonely: 0, parasol: type === 'parasol' }; st.names.push(q.name); st.town.pale.push(q); made.p.push(q) }
+  if (type === 'halfway') { made.p[0].friends.push(made.l.id); made.p[0].seen[made.l.id] = st.day }
   return b
 }
 
 export function newRun(seed, townId = 'noonstead', cards = CARDS) {
-  const st = { v: 1, seed, rng: seed | 0, townId, cards, day: 1, coins: TOWNS[townId].coins, builds: 0, nextId: 1, names: [], phase: 'plan', log: [], left: { lark: 0, pale: 0 }, offers: [], events: [], town: null, rerolls: 0 }
+  const st = { v: 2, seed, rng: seed | 0, townId, cards, day: 1, coins: TOWNS[townId].coins, builds: 0, nextId: 1, names: [], phase: 'plan', log: [], left: { lark: 0, pale: 0 }, offers: [], events: [], town: null, rerolls: 0 }
   const T0 = TOWNS[townId]
   for (let tries = 0; ; tries++) {
     st.nextId = 1; st.names = []
@@ -49,7 +49,7 @@ export function newRun(seed, townId = 'noonstead', cards = CARDS) {
     let ok = true
     for (const type of T0.start) {
       let x, y, n = 0
-      do { x = Math.floor(rand(st) * N); y = Math.floor(rand(st) * N) } while (++n < 200 && (!canBuild(st.town, x, y) || st.town.b.some(b => Math.abs(b.x - x) + Math.abs(b.y - y) < 2)))
+      do { x = Math.floor(rand(st) * N); y = Math.floor(rand(st) * N); if (T0.gentle && type === 'dim') { x = 6 + x % 2; y = 2 + y % 4 } } while (++n < 200 && (!canBuild(st.town, x, y) || st.town.b.some(b => Math.abs(b.x - x) + Math.abs(b.y - y) < 2)))
       if (n >= 200) { ok = false; break }
       addBuilding(st, type, x, y, Math.floor(rand(st) * 4))
     }
@@ -99,6 +99,16 @@ export function raise(st, id) {
   st.coins -= RAISE; b.h = Math.min(MAXH, b.h + 1)
   return true
 }
+// Supper is by invitation. Each Pale may ask one family they know, and an invited friendship never fades.
+// They cost 2, 2, 3, 3, 4, 4, 5 coins.
+export const inviteCost = (st, n = 0) => 2 + Math.floor(((st.invites || 0) + n) / 2)
+export const canInvite = (st, p, lark) => !p.invited && p.friends.includes(lark) && !st.town.pale.some(q => q.invited === lark)
+export function invite(st, pale, lark) {
+  const p = st.town.pale.find(p => p.id === pale)
+  if (!p || st.coins < inviteCost(st) || !canInvite(st, p, lark)) return false
+  st.coins -= inviteCost(st); st.invites = (st.invites || 0) + 1; p.invited = lark
+  return true
+}
 export function demolish(st, id) {
   if (st.coins < DEMOLISH) return false
   st.coins -= DEMOLISH
@@ -110,24 +120,40 @@ function removeHome(st, id) {
   const gone = st.town.larks.filter(l => l.home === id).map(l => l.id)
   st.town.larks = st.town.larks.filter(l => l.home !== id)
   st.town.pale = st.town.pale.filter(p => p.home !== id)
-  for (const p of st.town.pale) p.friends = p.friends.filter(f => !gone.includes(f))
+  for (const p of st.town.pale) { p.friends = p.friends.filter(f => !gone.includes(f)); if (gone.includes(p.invited)) p.invited = null }
 }
 export function reroll(st) { if (st.coins < REROLL) return false; st.coins -= REROLL; st.rerolls++; deal(st); return true }
 export const today = st => simulate(st.town, st.day, event(st))
-export const midsummer = st => simulate(st.town, LAST, 'clear', true)
+export const pairsFor = st => TOWNS[st.townId].pairs
+// "If midsummer were tomorrow": today's calls are made, today's leavers have left.
+export function midsummer(st, r) {
+  if (!r) return simulate(st.town, LAST, 'clear', true)
+  const gone = new Set(r.leaving.map(l => l.lark || l.pale))
+  const pale = st.town.pale.filter(p => !gone.has(p.id)).map(p => { const w = r.walkers.find(w => w.id === p.id); return { ...p, friends: w.friends, seen: w.seen, parasol: w.parasol } })
+  return simulate({ ...st.town, pale, larks: st.town.larks.filter(l => !gone.has(l.id)) }, LAST, 'clear', true)
+}
+// For each friendship, the last day its road is still open if nothing else is built.
+export function roadsAhead(st) {
+  const last = new Map()
+  for (let d = st.day; d < LAST; d++) { const c = callable(st.town, d, st.events[d - 1]); for (const p of st.town.pale) for (const f of p.friends) if (c.get(p.id).has(f)) last.set(p.id + ':' + f, d) }
+  // and the last day each invited Pale could still get to the square by sunset
+  for (let d = st.day; d <= LAST; d++) for (const w of simulate(st.town, d, st.events[d - 1], true).walkers) if (w.table) last.set(w.id + ':square', d)
+  return last
+}
 
 export function endDay(st, r) {
   const news = []
   st.coins += income(r)
-  for (const w of r.walkers) { const p = st.town.pale.find(p => p.id === w.id); p.friends = w.friends; p.parasol = w.parasol; p.lonely = w.lonely }
+  for (const w of r.walkers) { const p = st.town.pale.find(p => p.id === w.id); p.friends = w.friends; p.seen = w.seen; p.parasol = w.parasol; p.lonely = w.lonely }
   for (const l of r.larks) st.town.larks.find(q => q.id === l.id).dim = l.dim
   if (st.day === LAST) { st.phase = 'over'; st.result = verdict(st, r); return news }
+  for (const w of r.walkers) for (const f of w.lost) { const p = st.town.pale.find(p => p.id === w.id), l = st.town.larks.find(l => l.id === f); if (l) { news.push(`${p.name} and ${l.name} have drifted apart.`); st.left.lost = (st.left.lost || 0) + 1 } }
   for (const g of r.leaving) {
     if (g.lark) {
       const l = st.town.larks.find(l => l.id === g.lark)
       if (!l) continue
       st.town.larks = st.town.larks.filter(q => q !== l); st.left.lark++
-      for (const p of st.town.pale) p.friends = p.friends.filter(f => f !== l.id)
+      for (const p of st.town.pale) { p.friends = p.friends.filter(f => f !== l.id); if (p.invited === l.id) p.invited = null }
       news.push(g.dial ? `${l.name}'s family left. “The sundial's no use to anyone.”` : `${l.name}'s family left. Too many dim days.`)
     } else {
       const p = st.town.pale.find(p => p.id === g.pale)
@@ -146,6 +172,6 @@ export function endDay(st, r) {
   return news
 }
 export function verdict(st, r) {
-  const table = r.pairs.length >= RULE.seats, night = r.fullDark && st.town.pale.length >= RULE.nightPale
-  return { kind: table && night ? 'eclipse' : table ? 'table' : night ? 'night' : 'none', pairs: r.pairs, dark: r.dark, coins: st.coins, pale: st.town.pale.length, larks: st.town.larks.length }
+  const table = r.pairs.length >= pairsFor(st), night = r.fullDark && st.town.pale.length >= RULE.nightPale
+  return { kind: table && night ? 'eclipse' : table ? 'table' : night ? 'night' : 'none', pairs: r.pairs, dark: r.dark, coins: st.coins, short: r.walkers.map(w => ({ id: w.id, table: w.table, short: w.short })), pale: st.town.pale.length, larks: st.town.larks.length }
 }
