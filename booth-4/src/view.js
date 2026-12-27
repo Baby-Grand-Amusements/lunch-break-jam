@@ -8,6 +8,7 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import '@babylonjs/core/Culling/ray'
 import { TownMaterial, VS } from './shade.js'
 import { Build, buildPiece, buildGround, buildDial, buildPerson, buildSheets, buildSupper, buildLanterns, buildHandLamp, seatX, TABLE } from './models.js'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { sunAt, T, N, G, S, CELLS, tickOf, LAST } from './sim.js'
 import { DIRS } from './pieces.js'
 
@@ -60,7 +61,7 @@ export class View {
     for (; R < 60; R += .25) {
       let lo = -9, hi = 9; for (let i = 0; i < 24; i++) { tz = (lo + hi) / 2; px(0, -.25, -4.62, R, tz)[1] > H - bottom ? hi = tz : lo = tz }
       if (px(-4.62, 0, -4.62, R, tz)[0] < (bottom > 100 ? 236 : 60)) continue
-      if (tops.every(([x, y, z]) => { const [a, b] = px(x, y, z, R, tz), o = Math.abs(a - W / 2); return b > (o > arc + 24 ? 16 : o > arc * .6 ? 98 : 78) })) break
+      if (tops.every(([x, y, z]) => { const [a, b] = px(x, y, z, R, tz), o = Math.abs(a - W / 2); return b > (o > arc + 24 ? 16 : o > arc * .6 ? 100 : bottom > 100 ? 94 : 80) })) break
     }
     this.home.radius = R; this.home.z = tz
     if (move) { this.want.radius = R; this.want.z = tz; this.want.x = 0 }
@@ -150,7 +151,7 @@ export class View {
   // Guests take their chairs face to face, or the Pale walk their lanterns round the dark dial.
   finale({ pairs, seats, ring, alone }) {
     this.endFinale(); this.showPeople([]); const s = this.scene, n = Math.max(seats, pairs.length), F = this.fin = { t: 0, meshes: [], guests: [], ring: [], pairs, n, table: !ring || pairs.length >= seats }
-    const add = m => { F.meshes.push(m); return m }
+    const root = F.root = new TransformNode('evening', s), add = m => { m.parent = root; F.meshes.push(m); return m }
     add(buildLanterns().mesh('lanterns', s, this.mat.building))
     const who = (kind, seed, x, z, face) => { const m = add(buildPerson(kind, seed).mesh('guest', s, this.mat.building)); m.position.set(x, .02, z); m.rotation.y = face; m.scaling.setAll(1.15); return m }
     if (F.table) {
@@ -162,22 +163,25 @@ export class View {
     const p = this.flies = new ParticleSystem('flies', 60, s); p.particleTexture = this.puffTex; p.emitter = new Vector3(0, .1, 0); p.emitRate = 14; p.minLifeTime = 2; p.maxLifeTime = 4.5; p.minSize = .025; p.maxSize = .06
     p.minEmitBox = new Vector3(-2.4, 0, -2.4); p.maxEmitBox = new Vector3(2.4, .6, 2.4); p.direction1 = new Vector3(-.15, .12, -.15); p.direction2 = new Vector3(.15, .4, .15); p.minEmitPower = .5; p.maxEmitPower = 1; p.gravity = Vector3.Zero()
     p.color1 = new Color4(1, .86, .45, .9); p.color2 = new Color4(1, .7, .4, .8); p.colorDead = new Color4(1, .8, .4, 0); p.start()
-    // look from whichever side has no tower in the way, facing south if we can
-    const tz = F.table && !ring ? TABLE.z : F.table ? -.45 : 0, be = .98, rad = F.table && ring ? 8.6 : 7.4
-    const hs = new Map(this.town.b.map(b => [b.y * 9 + b.x, b.h * VS])), hide = al => { let c = 0; for (const o of [-1.1, 0, 1.1]) for (let t = .8; t < rad; t += .15) { const x = Math.cos(al) * Math.sin(be) * t - Math.sin(al) * o, z = tz + Math.sin(al) * Math.sin(be) * t + Math.cos(al) * o; if ((hs.get(Math.floor(z + 4.5) * 9 + Math.floor(x + 4.5)) || 0) > Math.cos(be) * t + .1 && Math.abs(x) < 4.5 && Math.abs(z) < 4.5) c++ } return c }
-    const best = [0, .3, -.3, .6, -.6, .9, -.9, 1.25, -1.25, Math.PI].map(o => [hide(-Math.PI / 2 + o) + Math.abs(o) * .8, -Math.PI / 2 + o]).sort((a, b) => a[0] - b[0])[0][1]
-    F.alpha = best; Object.assign(this.want, { alpha: best, beta: be, radius: rad, x: 0, z: tz }); F.want = { x: 0, z: tz }
+    // turn the whole supper to the most open side, and look down more steeply if every side is walled in
+    const tz = F.table && !ring ? TABLE.z : F.table ? -.45 : 0, rad = F.table && ring ? 8.6 : 7.4, hs = new Map(this.town.b.map(b => [b.y * 9 + b.x, b.h * VS]))
+    const hide = (tx, tz, al, be) => { let c = 0; for (const o of [-1.4, -1, -.6, -.2, .2, .6, 1, 1.4]) for (let t = 0; t < rad; t += .1) { const out = .32 + Math.sin(be) * t, x = tx + Math.cos(al) * out - Math.sin(al) * o, z = tz + Math.sin(al) * out + Math.cos(al) * o; if (Math.abs(x) < 4.5 && Math.abs(z) < 4.5 && (hs.get(Math.floor(z + 4.5) * 9 + Math.floor(x + 4.5)) || 0) > Math.cos(be) * t + .12) { c += 3; break } } return c }
+    let best = null
+    for (const q of [0, 1, -1, 2]) for (const o of [0, .25, -.25]) for (const be of [.98, .8, .62]) { const f = q * Math.PI / 2, x = tz * Math.sin(f), z = tz * Math.cos(f), al = -Math.PI / 2 - f + o, c = hide(x, z, al, be) + Math.abs(o) * 2 + Math.abs(q) + (.98 - be) * 8; if (!best || c < best.c) best = { c, f, x, z, al, be } }
+    root.rotation.y = F.turn = best.f; F.alpha = best.al; F.want = { x: best.x, z: best.z }; Object.assign(this.want, { alpha: best.al, beta: best.be, radius: rad, x: best.x, z: best.z })
   }
+  // a place at the supper, wherever it was turned to
+  seat(x, y, z) { const c = Math.cos(this.fin.turn), s = Math.sin(this.fin.turn); return [x * c + z * s, y, z * c - x * s] }
   // make room for the card on the left
   aside() { if (!this.fin) return; const a = this.fin.alpha, o = 1.15; this.want.x = this.fin.want.x + Math.sin(a) * o; this.want.z = this.fin.want.z - Math.cos(a) * o }
-  endFinale() { if (!this.fin) return; this.fin.meshes.forEach(m => m.dispose()); this.flies.stop(); const f = this.flies; setTimeout(() => f.dispose(false), 5000); this.fin = null; this.mat.setLamps([]) }
+  endFinale() { if (!this.fin) return; this.fin.meshes.forEach(m => m.dispose()); this.fin.root.dispose(); this.flies.stop(); const f = this.flies; setTimeout(() => f.dispose(false), 5000); this.fin = null; this.mat.setLamps([]) }
   playFinale(dt) {
     const F = this.fin; if (!F) return
     F.t += dt; const t = F.t, on = clamp((t - .6) / 1.2), fl = i => on * (1 + .09 * Math.sin(t * 7 + i * 2.1) + .05 * Math.sin(t * 13 + i))
     const L = []
     if (F.table) { const w = F.n * TABLE.step; for (const o of [-.38, 0, .38]) L.push([o * w, .42, TABLE.z, .95 * fl(L.length)]) }
     if (F.ring.length) for (let i = 0; i < 3; i++) { const a = t * .22 + i * 2.094; L.push([Math.cos(a) * .8, .45, Math.sin(a) * .8, .9 * fl(i + 3)]) } else L.push([0, .8, .9, .55 * fl(4)])
-    this.mat.setLamps(L)
+    this.mat.setLamps(L.map(q => [...this.seat(q[0], q[1], q[2]), q[3]]))
     F.guests.forEach(g => { const q = clamp((t - 1.6 - g.i * .45) / .5), e = 1 - (1 - q) * (1 - q); for (const [m, s] of [[g.a, -1], [g.b, 1]]) { m.setEnabled(q > 0); m.position.z = TABLE.z + s * (.3 + (1 - e) * .5); m.position.y = .02 + Math.abs(Math.sin(q * Math.PI * 2)) * .04 + (q >= 1 ? Math.max(0, Math.sin(t * 2.2 + g.i * 1.7 + s)) * .012 : 0); m.rotation.z = q >= 1 ? Math.sin(t * 1.6 + g.i * 2 + s) * .06 : 0 } })
     F.ring.forEach((g, i) => { const a = g.a + t * .22, x = Math.cos(a) * F.r, z = Math.sin(a) * F.r; g.m.position.set(x, Math.abs(Math.sin(t * 3 + i)) * .02, z); g.m.rotation.y = -a; g.l.position.set(x + Math.cos(a) * .12, 0, z + Math.sin(a) * .12) })
     this.want.alpha = F.alpha + Math.sin(t * .12) * .16
