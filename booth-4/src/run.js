@@ -162,7 +162,7 @@ export function endDay(st, r) {
       news.push(`${p.name} left. Two days indoors with nobody to see.`)
     }
   }
-  if (!st.town.larks.length && !st.town.pale.length) { st.phase = 'over'; st.result = { kind: 'empty', pairs: [], dark: r.dark }; return news }
+  if (!st.town.larks.length && !st.town.pale.length) { st.phase = 'over'; st.result = { kind: 'empty', pairs: [], maybe: [], short: [], dark: r.dark }; return news }
   st.day++; st.builds = 0
   for (const b of st.town.b) if (b.type === 'mason' && st.town.larks.some(l => l.home === b.id)) {
     const [dx, dy] = DIRS[b.rot], o = at(st.town, b.x + dx, b.y + dy)
@@ -173,5 +173,5 @@ export function endDay(st, r) {
 }
 export function verdict(st, r) {
   const table = r.pairs.length >= pairsFor(st), night = r.fullDark && st.town.pale.length >= RULE.nightPale
-  return { kind: table && night ? 'eclipse' : table ? 'table' : night ? 'night' : 'none', pairs: r.pairs, dark: r.dark, coins: st.coins, short: r.walkers.map(w => ({ id: w.id, table: w.table, short: w.short })), pale: st.town.pale.length, larks: st.town.larks.length }
+  return { lit: [...r.light.dial], maybe: r.maybe, kind: table && night ? 'eclipse' : table ? 'table' : night ? 'night' : 'none', pairs: r.pairs, dark: r.dark, coins: st.coins, short: r.walkers.map(w => ({ id: w.id, table: w.table, short: w.short })), pale: st.town.pale.length, larks: st.town.larks.length }
 }
