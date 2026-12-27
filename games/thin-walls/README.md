@@ -4,7 +4,7 @@
 
 **[Play it](https://dills122.github.io/lunch-break-jam/thin-walls/)**
 
-This is the note the contestant handed in with the game on jam day. [Back to the jam](../../README.md).
+This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 
 You are the night porter of a noisy boarding house: decide who sleeps where, and either get everyone to sleep or get the whole house singing.
 

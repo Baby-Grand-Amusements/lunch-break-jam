@@ -4,7 +4,7 @@
 
 **[Play it](https://dills122.github.io/lunch-break-jam/the-crease/)**
 
-This is the note the contestant handed in with the game on jam day. [Back to the jam](../../README.md).
+This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 
 **You draw the border between two rival crowns. You draw it twice, once for each of them, and the maps don't have to agree.**
 

@@ -4,7 +4,7 @@
 
 **[Play it](https://dills122.github.io/lunch-break-jam/frost-fair/)**
 
-This is the note the contestant handed in with the game on jam day. [Back to the jam](../../README.md).
+This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 
 Build a fair on a frozen river in ten days, on ground that cracks, melts and holds grudges.
 
