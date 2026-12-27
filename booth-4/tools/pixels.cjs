@@ -24,7 +24,7 @@ const { chromium } = require('playwright')
         const rule = (x, y) => { let l = !L.cloud[k] && !st.town.b.some(b => hit(x, y, 0, s, b.x, b.y, b.h)); if (L.smoke[k].some(q => inR(q, x, y))) l = false; if (L.beams[k].some(q => inR(q, x, y))) l = true; if (L.sheets[k].some(q => inR(q, x, y))) l = false; return l }
         for (let i = 0; i < 1500; i++) {
           const ix = Math.floor(rnd() * W), iy = Math.floor(rnd() * H), x = ((ix + .5) / W * 2 - 1) * o + 4.5, y = ((iy + .5) / H * 2 - 1) * o + 4.5
-          if (x < .02 || y < .02 || x > 8.98 || y > 8.98 /* walls have sills and trim, so skip a sliver beside them */ || st.town.b.some(b => x > b.x - .05 && x < b.x + 1.05 && y > b.y - .05 && y < b.y + 1.05)) continue
+          if (x < .02 || y < .02 || x > 8.98 || y > 8.98 /* walls have sills and trim, so skip a sliver beside them */ || st.town.b.some(b => x > b.x - .05 && x < b.x + 1.05 && y > b.y - .05 && y < b.y + 1.05 || /* and the theatre's awning hangs over its front and back step */ (b.type === 'theatre' && Math.abs(x - b.x - .5) < .36 && y > b.y - .12 && y < b.y + 1.12))) continue
           const l = rule(x, y), e = .012; if ([[e, 0], [-e, 0], [0, e], [0, -e]].some(q => rule(x + q[0], y + q[1]) !== l)) { edge++; continue }
           n++; if (l) litN++; if ((px[(iy * W + ix) * 4] > 127) !== l) wrong++
         }

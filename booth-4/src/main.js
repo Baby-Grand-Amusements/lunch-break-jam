@@ -99,9 +99,9 @@ function worry(p, w) {
   if (w.lonely) return [3, w.lonely > 1 ? 'Stuck again, and will leave' : 'Stuck at home']
   const lost = w.lost.filter(nm); if (lost.length) return [2, `${nm(lost[0])} forgets them tonight`]
   if (!roads || ghost) return null
-  if (p.invited) { const d = roads.get(p.id + ':square'); return d === LAST ? null : [d ? 1.5 : 2, d ? `No road to supper after day ${d}` : 'No road to the square'] }
+  if (p.invited) { const d = roads.get(p.id + ':square'); return d === LAST ? null : [d ? 1.5 : 2, d ? d === st.day ? 'Tonight the road to supper closes' : `No road to supper after day ${d}` : 'No road to the square'] }
   const next = p.friends.filter(nm).map(f => [roads.get(p.id + ':' + f) || st.day - 1, f]).filter(q => q[0] < Math.min(LAST - 1, st.day + 3)).sort((a, b) => a[0] - b[0])[0]
-  return next ? [1, next[0] < st.day ? `No road to ${nm(next[1])} any more` : `Road to ${nm(next[1])} closes after day ${next[0]}`] : null
+  return next ? [1, next[0] < st.day ? `No road to ${nm(next[1])} any more` : next[0] === st.day ? `Road to ${nm(next[1])} closes tonight` : `Road to ${nm(next[1])} closes after day ${next[0]}`] : null
 }
 function drawFolk() {
   const t = town(), f = shown(), sup = f.day === LAST, cost = R.inviteCost(st), can = scene === 'plan' && !ghost && st.town.pale.some(p => p.friends.some(x => R.canInvite(st, p, x)))
@@ -404,7 +404,7 @@ function drawTags() {
   if (!view.fin || !tags.length) return
   for (const t of tags) {
     if (!t.el && view.fin.t > t.at) { t.el = document.createElement('div'); t.el.className = 'tag'; t.el.textContent = t.text; $('#badges').append(t.el); sfx.friend() }
-    if (t.el) { const g = view.fin.guests[t.i], p = view.spot(g.x, .5 + (t.i % 2) * .17, -1.02); t.el.style.left = p[0] + 'px'; t.el.style.top = p[1] + 'px' }
+    if (t.el) { const g = view.fin.guests[t.i], p = view.spot(...view.seat(g.x, .5 + (t.i % 2) * .17, -1.02)); t.el.style.left = p[0] + 'px'; t.el.style.top = p[1] + 'px' }
   }
 }
 // ---- menus ---------------------------------------------------------------
