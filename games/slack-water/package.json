@@ -1,0 +1,21 @@
+{
+  "name": "slack-water",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Build a town that's dry at low tide and drowned at high tide. Every building works both ways.",
+  "license": "MIT",
+  "homepage": "https://dills122.github.io/lunch-break-jam/slack-water/",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource/alegreya": "^6.0.0",
+    "@fontsource/cabin": "^6.0.0",
+    "phaser": "^4.3.0"
+  }
+}
