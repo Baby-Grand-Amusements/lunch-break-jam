@@ -7,6 +7,7 @@ import { B, COLS, ROWS, TIDES, COST, SPRING_RIP, UNLOCKS, OMENS } from '../sim/d
 import { SHORES } from '../sim/map.js'
 import { save, store } from '../save.js'
 import { initAudio, sfx, toggleMute } from '../audio.js'
+import { scores } from '../scores.js'
 
 const PX = 876, PW = 388, CH = 128
 const plural = (n, w) => `${n} ${w}`
@@ -381,6 +382,7 @@ export class Game extends Phaser.Scene {
     const s = this.s, n = S.count(s), e = S.ending(s), won = e !== 'lost', fresh = save.runs < UNLOCKS.length ? UNLOCKS[save.runs] : null, newEnd = won && !save.endings[e], w = r.w
     save.runs++; if (won) { save.endings[e] = (save.endings[e] || 0) + 1; if (!s.first && s.mark >= save.markMax) save.markMax = save.mark = Math.min(5, s.mark + 1) }
     save.best.town = Math.max(save.best.town, n.town); save.best.sea = Math.max(save.best.sea, n.sea); save.run = null; store()
+    scores.start().finish(n.sea > n.town ? { sea: n.sea, town: n.town } : n)   // the board opens on the first one
     const T = {
       shore: ['You held the shore', 'The spring tide breaks on your walls and turns back. Behind them, every lamp is lit.'],
       sea: ['You let it in', 'The spring tide closes over the rooftops, and down in the streets somebody opens a door.'],
@@ -425,11 +427,13 @@ export class Game extends Phaser.Scene {
     c.add(panel(this, PX, 24, PW, 672, C.deep, 18))
     ;[['town', n.town, s.goal.town, 'townsfolk'], ['sea', n.sea, s.goal.sea, 'seafolk']].forEach(([k, v, g, lab], j) => { const x = PX + 48 + j * 184; c.add(icon(this, x, 82, k, 46)); c.add(text(this, x + 32, 44, String(v), 48, C.cream, { weight: '700' })); c.add(text(this, x + 32, 100, `${lab}, of ${g}`, 17, C.blue)) })
     const q = s.stats, facts = post ? post.text : [q.turned && `${q.turned} townsfolk took to the water`, q.swept && `${q.swept} swept off by rips`, q.lost && `${q.lost} left for want of a home`, `${q.fish} fish landed, ${q.pearls} pearls taken in`].filter(Boolean).join('\n')
-    c.add(text(this, cx, 226, facts, 19, C.cream, { ox: .5, oy: .5, align: 'center', wrap: 344, lead: 4 }))
-    if (fresh) { c.add(text(this, cx, 330, 'Now washing ashore', 18, C.amber, { ox: .5, weight: '700' })); fresh.forEach((f, j) => { const x = PX + 104 + j * 180; c.add(this.add.image(x, 456, 'b_' + f).setOrigin(.5, 1).setScale(1.1 / TS)); c.add(text(this, x, 464, B[f].name, 21, C.cream, { head: true, ox: .5 })) }) }
-    else c.add(text(this, cx, 410, newEnd ? 'A new ending. It\u2019s on the title page.' : save.endings.slack ? `Most ever: ${save.best.town} townsfolk, ${save.best.sea} seafolk` : 'There is another way to end this, somewhere between the two.', 19, C.blue, { ox: .5, oy: .5, wrap: 330, align: 'center' }))
+    c.add(text(this, cx, 180, facts, 18, C.cream, { ox: .5, oy: .5, align: 'center', wrap: 344, lead: 3 }))
+    if (fresh) { c.add(text(this, cx, 242, 'Now washing ashore', 18, C.amber, { ox: .5, weight: '700' })); fresh.forEach((f, j) => { const x = PX + 48 + j * 180; c.add(this.add.image(x, 314, 'b_' + f).setOrigin(.5, 1).setScale(.6 / TS)); c.add(text(this, x + 28, 287, B[f].name, 21, C.cream, { head: true, oy: .5 })) }) }
+    else c.add(text(this, cx, 274, newEnd ? 'A new ending. It\u2019s on the title page.' : save.endings.slack ? `Most ever: ${save.best.town} townsfolk, ${save.best.sea} seafolk` : 'There is another way to end this, somewhere between the two.', 19, C.blue, { ox: .5, oy: .5, wrap: 330, align: 'center' }))
+    const sp = document.createElement('score-panel'); sp.setAttribute('rows', 3)
+    c.add(this.add.dom(PX + 24, 322, sp, { opacity: 0 }).setOrigin(0))   // Phaser places it a frame late. Unseen until then
     const go = () => this.leave('Shore', {})
-    c.add(button(this, PX + 24, 552, PW - 48, 54, 'New shore', go, { fill: C.amber, size: 22, head: true })); c.add(button(this, PX + 24, 618, PW - 48, 54, 'Same shore again', () => this.again(), { size: 22, head: true }))
+    c.add(button(this, PX + 24, 618, 130, 54, 'New shore', go, { fill: C.amber, size: 22, head: true })); c.add(button(this, PX + 166, 618, 198, 54, 'Same shore again', () => this.again(), { size: 22, head: true }))
     c.primary = go
   }
   update(_, dt) {
