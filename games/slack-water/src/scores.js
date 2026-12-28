@@ -7,5 +7,5 @@ export const scores = createScores({
     town: { name: 'Townsfolk', format: 'count', best: save.best.town },
     sea: { name: 'Seafolk', format: 'count', best: save.best.sea },
   },
-  text: { askName: 'Want this town on the board?', kept: 'Not on the board this time.' },
+  text: { askName: 'Want this town on the board?' },
 })
