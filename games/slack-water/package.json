@@ -17,6 +17,6 @@
     "@fontsource/alegreya": "^6.0.0",
     "@fontsource/cabin": "^6.0.0",
     "phaser": "^4.3.0",
-    "scorecade": "^0.1.0-beta.3"
+    "scorecade": "^0.1.0-beta.4"
   }
 }

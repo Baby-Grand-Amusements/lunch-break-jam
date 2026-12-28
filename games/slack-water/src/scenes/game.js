@@ -382,7 +382,7 @@ export class Game extends Phaser.Scene {
     const s = this.s, n = S.count(s), e = S.ending(s), won = e !== 'lost', fresh = save.runs < UNLOCKS.length ? UNLOCKS[save.runs] : null, newEnd = won && !save.endings[e], w = r.w
     save.runs++; if (won) { save.endings[e] = (save.endings[e] || 0) + 1; if (!s.first && s.mark >= save.markMax) save.markMax = save.mark = Math.min(5, s.mark + 1) }
     save.best.town = Math.max(save.best.town, n.town); save.best.sea = Math.max(save.best.sea, n.sea); save.run = null; store()
-    scores.start().finish(n)
+    scores.start().finish(n.sea > n.town ? { sea: n.sea, town: n.town } : n)   // the board opens on the first one
     const T = {
       shore: ['You held the shore', 'The spring tide breaks on your walls and turns back. Behind them, every lamp is lit.'],
       sea: ['You let it in', 'The spring tide closes over the rooftops, and down in the streets somebody opens a door.'],
