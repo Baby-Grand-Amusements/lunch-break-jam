@@ -17,7 +17,7 @@ class Boot extends Phaser.Scene {
   }
 }
 const game = new Phaser.Game({
-  type: Phaser.AUTO, width: W * R, height: H * R, backgroundColor: '#10282e', parent: 'game',
+  type: Phaser.AUTO, width: W * R, height: H * R, backgroundColor: '#10282e', parent: 'game', dom: { createContainer: true },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, render: { antialias: true, roundPixels: false },
   fps: { min: 5 }, scene: [Boot, Title, Shore, Game],
 })
