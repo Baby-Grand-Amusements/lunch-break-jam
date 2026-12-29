@@ -56,10 +56,21 @@ So the shore rewards planning more, and the sea forgives more if you don't plan.
 2. **Fish or pearls.** Both plans live off the same few fish. A drowned oyster bed eats one to make a second pearl, so whoever sits first on the stream decides who the town is for.
 3. <details><summary>Spoiler: the chapel</summary>Dry, it shelters townsfolk who are flooded out. Drowned, it turns the ones next door into seafolk. Fill a cottage with fish, then drown it on purpose.</details>
 
+## Scoreboards
+
+When the last tide has gone, your townsfolk and seafolk can go on two public scoreboards. They were added after the jam, whose rules didn't allow online services.
+
+- **A name is optional.** Choose **Skip** and your score stays on your device.
+- **Everyone can see your name and scores**, so don't use your full name. **Change name** beside your result also lets you remove all your scores.
+- **One name works in every game** on this site that shares these scoreboards.
+- **The game plays the same without a connection.** A town that you opened online and couldn't post is sent the next time you open the game, if that is within a day.
+
+The game contacts `scores.shwimp.dev` when it shows a scoreboard, starts a town or posts a score. If you choose a name, the service stores that name, your best scores, and your towns from the last 7 days. It also keeps a scrambled fingerprint of your network and browser type for 30 days, to limit spam and to recognize you if you clear your browser. It never stores your network address.
+
 ## What I tested
 
 - `node --test tools/test.mjs`: 19 tests, covering both jobs of all 12 buildings, the spring tide, folk finding new homes, moving buildings, the difficulty steps, the endings, and 400 random runs in which the forecast always matched the tide.
-- In headless Chromium, served from a subfolder: full runs, keyboard play, undo, pausing mid-tide, reloading and resuming, touch, and a double-density screen. No page errors and no outside requests.
+- In headless Chromium, served from a subfolder: full runs, keyboard play, undo, pausing mid-tide, reloading and resuming, touch, and a double-density screen. No page errors, and no outside requests except to the scoreboard.
 
 ## Rough edges
 
