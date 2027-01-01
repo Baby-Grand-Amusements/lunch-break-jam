@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Build a town that's dry at low tide and drowned at high tide. Every building works both ways.",
   "license": "MIT",
-  "homepage": "https://dills122.github.io/lunch-break-jam/slack-water/",
+  "homepage": "https://baby-grand-amusements.github.io/lunch-break-jam/slack-water/",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build"

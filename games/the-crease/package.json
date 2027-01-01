@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Draw the border between two rival crowns, once for each of them. The maps don't have to agree.",
   "license": "MIT",
-  "homepage": "https://dills122.github.io/lunch-break-jam/the-crease/",
+  "homepage": "https://baby-grand-amusements.github.io/lunch-break-jam/the-crease/",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",

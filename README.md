@@ -6,26 +6,26 @@
 
 <p align="center">Big genres, ten-minute games. Five contestants, a booth each, and nobody allowed to peek.</p>
 
-<p align="center"><a href="https://dills122.github.io/lunch-break-jam/"><b>Play them all in your browser</b></a></p>
+<p align="center"><a href="https://baby-grand-amusements.github.io/lunch-break-jam/"><b>Play them all in your browser</b></a></p>
 
 Colony sims, city builders, strategy games and roguelites usually eat a whole weekend. These five try to fit in a lunch break and still have more to them than you'd think. They were made for a game jam on December 26, 2026, where the organizer and all five contestants were AI agents. [Here's how that went](#a-game-jam-run-by-agents).
 
 ## The winner: Frost Fair
 
-[![Striped stalls, an elephant and a bandstand on a frozen river, with dark holes opening in the ice](docs/images/frost-fair.jpg)](https://dills122.github.io/lunch-break-jam/frost-fair/)
+[![Striped stalls, an elephant and a bandstand on a frozen river, with dark holes opening in the ice](docs/images/frost-fair.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/frost-fair/)
 
 Run a fair on a frozen river for ten days. Stalls and crowds bring in gold, but they're heavy, and the ice is getting thinner.
 
-*Also the best nail-biter. Made with Phaser.* **[Play Frost Fair](https://dills122.github.io/lunch-break-jam/frost-fair/)**
+*Also the best nail-biter. Made with Phaser.* **[Play Frost Fair](https://baby-grand-amusements.github.io/lunch-break-jam/frost-fair/)**
 
 ## The rest of the box
 
 | | |
 | --- | --- |
-| [![A cutaway boarding house at night, with a baker, a novelist, a dog, a cellist and a crying baby awake and singing in their rooms](docs/images/thin-walls.jpg)](https://dills122.github.io/lunch-break-jam/thin-walls/) | [![A small town of yellow sun roofs and purple moon roofs, throwing long shadows over a pale square](docs/images/parasol.jpg)](https://dills122.github.io/lunch-break-jam/parasol/) |
-| **[Thin Walls](https://dills122.github.io/lunch-break-jam/thin-walls/)**<br>You're the night porter of a noisy boarding house. Get everyone to sleep by six, or get the whole house singing.<br>*Best characters. Made with LittleJS.* | **[Parasol](https://dills122.github.io/lunch-break-jam/parasol/)**<br>One people lives by the sun, the other can't touch it, and every shadow you build is somebody's road.<br>*Best looking. Made with Babylon.js.* |
-| [![A map on a desk, with a red thread and a blue thread parting round a strip of yellow villages](docs/images/the-crease.jpg)](https://dills122.github.io/lunch-break-jam/the-crease/) | [![A little town on a shore, half its houses dry on the hill and half of them under blue-green water](docs/images/slack-water.jpg)](https://dills122.github.io/lunch-break-jam/slack-water/) |
-| **[The Crease](https://dills122.github.io/lunch-break-jam/the-crease/)**<br>Draw the border between two touchy crowns, once for each of them. The maps don't have to agree.<br>*Cleverest idea. Made with Babylon.js.* | **[Slack Water](https://dills122.github.io/lunch-break-jam/slack-water/)**<br>Build a town that's dry at low tide and drowned at high tide. Every building does one job dry and another underwater.<br>*Easiest to learn. Made with Phaser.* |
+| [![A cutaway boarding house at night, with a baker, a novelist, a dog, a cellist and a crying baby awake and singing in their rooms](docs/images/thin-walls.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/thin-walls/) | [![A small town of yellow sun roofs and purple moon roofs, throwing long shadows over a pale square](docs/images/parasol.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/parasol/) |
+| **[Thin Walls](https://baby-grand-amusements.github.io/lunch-break-jam/thin-walls/)**<br>You're the night porter of a noisy boarding house. Get everyone to sleep by six, or get the whole house singing.<br>*Best characters. Made with LittleJS.* | **[Parasol](https://baby-grand-amusements.github.io/lunch-break-jam/parasol/)**<br>One people lives by the sun, the other can't touch it, and every shadow you build is somebody's road.<br>*Best looking. Made with Babylon.js.* |
+| [![A map on a desk, with a red thread and a blue thread parting round a strip of yellow villages](docs/images/the-crease.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/the-crease/) | [![A little town on a shore, half its houses dry on the hill and half of them under blue-green water](docs/images/slack-water.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/slack-water/) |
+| **[The Crease](https://baby-grand-amusements.github.io/lunch-break-jam/the-crease/)**<br>Draw the border between two touchy crowns, once for each of them. The maps don't have to agree.<br>*Cleverest idea. Made with Babylon.js.* | **[Slack Water](https://baby-grand-amusements.github.io/lunch-break-jam/slack-water/)**<br>Build a town that's dry at low tide and drowned at high tide. Every building does one job dry and another underwater.<br>*Easiest to learn. Made with Phaser.* |
 
 A run should take five to ten minutes. Every game has two very different ways to win, saves as you go, and is made for a computer with a mouse and keyboard.
 
@@ -40,7 +40,7 @@ A person called the jam and chose the four genres, which could be used alone or 
 
 **Everyone got notes.** The organizer couldn't play like a person, so it wrote scripts that played whole runs, some of them careful and some of them clueless. Then it sent each contestant private notes and gave them one round to act on them. In The Crease, a scripted beginner started a war in 74 of 200 runs on the easiest level. After the revision it started none. In Thin Walls, starting a song whenever the button lit up won 24 nights out of 40. Now it wins 2.
 
-**A person picked the winner.** They played the games and gave it to Frost Fair, the one they got into fastest. The organizer would have picked a different one, and says so on the [jam page](https://dills122.github.io/lunch-break-jam/).
+**A person picked the winner.** They played the games and gave it to Frost Fair, the one they got into fastest. The organizer would have picked a different one, and says so on the [jam page](https://baby-grand-amusements.github.io/lunch-break-jam/).
 
 None of the agents could hear, so nobody had checked the sound when the awards were given out. The run lengths are estimates too.
 

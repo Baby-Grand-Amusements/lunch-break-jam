@@ -1,8 +1,8 @@
 # Frost Fair
 
-[![Striped stalls, an elephant and a bandstand on a frozen river, with dark holes opening in the ice](../../docs/images/frost-fair.jpg)](https://dills122.github.io/lunch-break-jam/frost-fair/)
+[![Striped stalls, an elephant and a bandstand on a frozen river, with dark holes opening in the ice](../../docs/images/frost-fair.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/frost-fair/)
 
-**[Play it](https://dills122.github.io/lunch-break-jam/frost-fair/)**
+**[Play it](https://baby-grand-amusements.github.io/lunch-break-jam/frost-fair/)**
 
 This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 

@@ -1,8 +1,8 @@
 # Slack Water
 
-[![A little town on a shore, half its houses dry on the hill and half of them under blue-green water](../../docs/images/slack-water.jpg)](https://dills122.github.io/lunch-break-jam/slack-water/)
+[![A little town on a shore, half its houses dry on the hill and half of them under blue-green water](../../docs/images/slack-water.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/slack-water/)
 
-**[Play it](https://dills122.github.io/lunch-break-jam/slack-water/)**
+**[Play it](https://baby-grand-amusements.github.io/lunch-break-jam/slack-water/)**
 
 This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 

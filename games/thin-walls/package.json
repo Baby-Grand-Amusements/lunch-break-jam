@@ -5,7 +5,7 @@
   "type": "module",
   "description": "You're the night porter of a noisy boarding house. Get everyone to sleep, or get the whole house singing.",
   "license": "MIT",
-  "homepage": "https://dills122.github.io/lunch-break-jam/thin-walls/",
+  "homepage": "https://baby-grand-amusements.github.io/lunch-break-jam/thin-walls/",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build"

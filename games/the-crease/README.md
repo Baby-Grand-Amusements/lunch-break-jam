@@ -1,8 +1,8 @@
 # The Crease
 
-[![A map on a desk, with a red thread and a blue thread parting round a strip of yellow villages](../../docs/images/the-crease.jpg)](https://dills122.github.io/lunch-break-jam/the-crease/)
+[![A map on a desk, with a red thread and a blue thread parting round a strip of yellow villages](../../docs/images/the-crease.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/the-crease/)
 
-**[Play it](https://dills122.github.io/lunch-break-jam/the-crease/)**
+**[Play it](https://baby-grand-amusements.github.io/lunch-break-jam/the-crease/)**
 
 This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 

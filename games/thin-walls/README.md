@@ -1,8 +1,8 @@
 # Thin Walls
 
-[![A cutaway boarding house at night, with a baker, a novelist, a dog, a cellist and a crying baby awake and singing in their rooms](../../docs/images/thin-walls.jpg)](https://dills122.github.io/lunch-break-jam/thin-walls/)
+[![A cutaway boarding house at night, with a baker, a novelist, a dog, a cellist and a crying baby awake and singing in their rooms](../../docs/images/thin-walls.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/thin-walls/)
 
-**[Play it](https://dills122.github.io/lunch-break-jam/thin-walls/)**
+**[Play it](https://baby-grand-amusements.github.io/lunch-break-jam/thin-walls/)**
 
 This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 
