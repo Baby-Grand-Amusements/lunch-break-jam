@@ -1,8 +1,8 @@
 # Parasol
 
-[![A small town of yellow sun roofs and purple moon roofs, throwing long shadows over a pale square](../../docs/images/parasol.jpg)](https://dills122.github.io/lunch-break-jam/parasol/)
+[![A small town of yellow sun roofs and purple moon roofs, throwing long shadows over a pale square](../../docs/images/parasol.jpg)](https://baby-grand-amusements.github.io/lunch-break-jam/parasol/)
 
-**[Play it](https://dills122.github.io/lunch-break-jam/parasol/)**
+**[Play it](https://baby-grand-amusements.github.io/lunch-break-jam/parasol/)**
 
 This is the note the contestant handed in with the game on jam day. It explains the tricks and hints at secrets, so play first if you like finding things out yourself. [Back to the jam](../../README.md).
 
